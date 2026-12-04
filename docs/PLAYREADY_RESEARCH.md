@@ -81,4 +81,4 @@ Smooth Streaming SDK가 MPD를 지원한다는 근거는 없다. `.ismv` 개별 
 
 ## 현재 판단
 
-Windows 클라우드 실행기에서 VS 2013/Windows 8.1 빌드 도구 설치를 검증했으며 M2 비보호 ARM 앱 빌드를 진행 중이다. PlayReady SDK 어댑터와 RT 보호 재생은 BLOCKED, M4는 미착수다. 탈옥 상태, 앱 설치 성공, MSL 로그인, 공식 DRM 테스트 성공 중 어느 것도 Netflix 접근 허용이나 재생 성공의 대체 증거가 아니다.
+Windows 클라우드 실행기에서 VS 2013/Windows 8.1 빌드 도구 설치를 검증했으며 M2 비보호 ARM 출력·APPX 생성 로그를 확인했다. 최종 검증/업로드는 후처리 지연으로 중단했으며 사용자 요청에 따라 쉬어간다. PlayReady SDK 어댑터와 RT 보호 재생은 BLOCKED, M4는 미착수다. 탈옥 상태, 앱 설치 성공, MSL 로그인, 공식 DRM 테스트 성공 중 어느 것도 Netflix 접근 허용이나 재생 성공의 대체 증거가 아니다.

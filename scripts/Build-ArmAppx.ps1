@@ -14,7 +14,14 @@ $report = [ordered]@{
 }
 $certificate = $null
 $trustedCertificate = $null
+function Save-BuildProgress([string]$Stage) {
+    $report.stage = $Stage
+    $report.last_update_utc = [DateTime]::UtcNow.ToString('o')
+    $report | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $evidence 'report.json') -Encoding utf8
+    Write-Host ('Build stage: ' + $Stage)
+}
 try {
+    Save-BuildProgress 'preflight'
     $toolsReport = Get-Content (Join-Path $root 'artifacts\toolchain\report.json') -Raw | ConvertFrom-Json
     if ($toolsReport.status -ne 'BASE_TOOLS_VERIFIED') { throw 'Verified legacy tools are required.' }
     $pf = ${env:ProgramFiles(x86)}
@@ -26,12 +33,12 @@ try {
     $report.makeappx_version = (Get-Item $makeappx).VersionInfo.FileVersion
     $report.signtool_version = (Get-Item $signtool).VersionInfo.FileVersion
 
-    $report.stage = 'compile-and-package'
-    $report.status = 'FAIL'
+    $report.status = 'IN_PROGRESS'
+    Save-BuildProgress 'compile-and-package'
     $packages = Join-Path $work 'packages'
     $project = Join-Path $root 'samples\PlayReadyPoC\NetflixRT.Poc.Sample.csproj'
     $log = Join-Path $evidence 'msbuild.log'
-    & $msbuild $project /nologo /t:Rebuild /p:Configuration=Release /p:Platform=ARM /p:VisualStudioVersion=12.0 /p:AppxPackage=true /p:AppxPackageSigningEnabled=false /p:AppxBundle=Never /p:GenerateAppxPackageOnBuild=true ('/p:AppxPackageDir=' + $packages + '\') /m:2 /verbosity:minimal 2>&1 |
+    & $msbuild $project /nologo /t:Rebuild /p:Configuration=Release /p:Platform=ARM /p:VisualStudioVersion=12.0 /p:AppxPackage=true /p:AppxPackageSigningEnabled=false /p:AppxBundle=Never /p:GenerateAppxPackageOnBuild=true ('/p:AppxPackageDir=' + $packages + '\') /m:2 /nr:false /verbosity:minimal 2>&1 |
         Tee-Object -FilePath $log
     $report.msbuild_exit = $LASTEXITCODE
     $report.compiler_diagnostics = @(Select-String -Path $log -Pattern ': (error|warning) |error [A-Z]+[0-9]+' |
@@ -42,7 +49,7 @@ try {
     $package = Join-Path $deliverable 'NetflixRT.MediaPoC_1.0.0.0_ARM.appx'
     Copy-Item -LiteralPath $appxs[0].FullName -Destination $package
 
-    $report.stage = 'inspect-package'
+    Save-BuildProgress 'inspect-package'
     $unpacked = Join-Path $work 'unpacked'
     & $makeappx unpack /p $package /d $unpacked /o 2>&1 | Out-File (Join-Path $evidence 'makeappx.log') -Encoding utf8
     $report.makeappx_exit = $LASTEXITCODE
@@ -78,15 +85,20 @@ try {
     } finally { $reader.Dispose(); $stream.Dispose() }
     Copy-Item (Join-Path $unpacked 'AppxManifest.xml') (Join-Path $evidence 'AppxManifest.xml')
 
-    $report.stage = 'test-sign-and-verify'
+    Save-BuildProgress 'create-test-certificate'
     $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=NetflixRT.LocalTest' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable -KeySpec Signature -Provider 'Microsoft Enhanced RSA and AES Cryptographic Provider' -NotAfter (Get-Date).AddYears(1)
     $cer = Join-Path $deliverable 'NetflixRT.LocalTest.cer'
     Export-Certificate -Cert $certificate -FilePath $cer -Type CERT | Out-Null
+    Save-BuildProgress 'sign-package'
     & $signtool sign /fd SHA256 /s My /sha1 $certificate.Thumbprint $package 2>&1 | Out-File (Join-Path $evidence 'sign.log') -Encoding utf8
     $report.sign_exit = $LASTEXITCODE
     if ($report.sign_exit -ne 0) { throw 'Windows 8.1 SignTool signing failed.' }
-    # Trust only inside this short-lived CI runner to check the test signature.
-    $trustedCertificate = Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\CurrentUser\Root'
+    Save-BuildProgress 'trust-test-certificate-in-disposable-runner'
+    # The elevated disposable runner permits a silent machine-store import.
+    # CurrentUser\Root may display a trust confirmation that unattended CI cannot answer.
+    # Never run this CI-only trust operation on the user's device.
+    $trustedCertificate = Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\Root'
+    Save-BuildProgress 'verify-test-signature'
     & $signtool verify /pa /v $package 2>&1 | Out-File (Join-Path $evidence 'verify.log') -Encoding utf8
     $report.verify_exit = $LASTEXITCODE
     if ($report.verify_exit -ne 0) { throw 'Windows 8.1 SignTool verification failed.' }
@@ -100,6 +112,7 @@ try {
     $report.package_sha256 = (Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant()
     $report.certificate_sha256 = (Get-FileHash $cer -Algorithm SHA256).Hash.ToLowerInvariant()
     $report.package_bytes = (Get-Item $package).Length
+    Save-BuildProgress 'write-deliverable'
     Copy-Item (Join-Path $root 'docs\RT_QUICKSTART.md') (Join-Path $deliverable 'README.md')
     Copy-Item (Join-Path $root 'docs\research\clear-fixture.json') $deliverable
     @(($report.package_sha256 + '  ' + (Split-Path $package -Leaf)), ($report.certificate_sha256 + '  ' + (Split-Path $cer -Leaf))) |
@@ -107,11 +120,12 @@ try {
     $report.stage = 'complete'
     $report.status = 'ARM_BUILD_VERIFIED'
 } catch {
+    if ($report.status -eq 'IN_PROGRESS') { $report.status = 'FAIL' }
     $report.error_type = $_.Exception.GetType().FullName
     $report.error_hresult = ('0x{0:X8}' -f $_.Exception.HResult)
     # Messages here are our fixed build errors or tool paths; report no environment/secrets.
 } finally {
-    if ($trustedCertificate) { Remove-Item ('Cert:\CurrentUser\Root\' + $trustedCertificate.Thumbprint) -ErrorAction SilentlyContinue }
+    if ($trustedCertificate) { Remove-Item ('Cert:\LocalMachine\Root\' + $trustedCertificate.Thumbprint) -ErrorAction SilentlyContinue }
     if ($certificate) { Remove-Item ('Cert:\CurrentUser\My\' + $certificate.Thumbprint) -DeleteKey -ErrorAction SilentlyContinue }
     $report | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $evidence 'report.json') -Encoding utf8
     if ($report.status -eq 'ARM_BUILD_VERIFIED') { Copy-Item (Join-Path $evidence 'report.json') $deliverable }

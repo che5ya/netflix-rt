@@ -26,6 +26,7 @@ jobs:
         run: ./scripts/Install-LegacyToolchain.ps1
       - name: Compile ARM, inspect APPX and test-sign
         id: build
+        timeout-minutes: 8
         shell: pwsh
         run: ./scripts/Build-ArmAppx.ps1
       - name: Upload verified ARM diagnostic package

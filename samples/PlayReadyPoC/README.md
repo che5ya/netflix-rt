@@ -1,8 +1,8 @@
-# PlayReady PoC 준비 소스
+# Windows RT 8.1 미디어 진단 PoC
 
-**실행 가능한 APPX가 아니다.** SDK를 설치한 Windows PC에서 Windows 8.1 Blank App 템플릿을 확인한 후 통합한다. 앱용 `.sln`/`.csproj`는 아직 생성하지 않았다.
+`NetflixRT.Poc.Sample.csproj`는 실제 Windows 8.1 도구 설치와 공식 legacy 프로젝트 구조를 확인한 뒤 작성한 C# 5/ARM Store App이다. GitHub Windows CI에서 빌드하며, 최신 검증 결과는 루트 README와 `docs/CHECKPOINT.md`를 따른다. 소스 존재나 패키지 생성만으로 서명·설치·실기기 재생 성공을 뜻하지 않는다.
 
-- `MainPage.xaml*`: 공식 Windows 8.1 XAML media playback sample로 역사적 API 사용을 확인한 일반 미디어 화면 초안. ARM 컴파일/실행 `NOT_RUN`.
+- `MainPage.xaml*`: 공식 Windows 8.1 XAML media playback sample로 API 사용을 확인한 일반 미디어 진단 화면. 실제 RT 실행 결과는 아직 없다.
 - `Logic/`: C# 5 상태 전환과 허용된 필드만 출력하는 진단. .NET 8 호스트 테스트 대상이며 WinRT/DRM을 실행하지 않는다.
 - 일반 재생: Microsoft 공식 샘플의 비보호 MP4를 파일 선택기로 연다. OS의 기본 transport controls로 재생/일시정지/탐색한다. 파일 이름·경로·오류 문자열은 기록하지 않는다. 사용자는 docs/TEST_PLAN.md의 공식 fixture만 선택한다.
 - 보호 재생 버튼: `Blocked / MissingSdk`를 표시한다. PlayReady API, 가짜 라이선스 응답, 보호 데이터를 일반 스트림으로 전달하는 코드는 없다.

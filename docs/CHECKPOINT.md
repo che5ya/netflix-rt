@@ -1,38 +1,41 @@
-# 작업 재개 체크포인트
+# 작업 중단 / 재개 체크포인트
 
-2026-12-04 KST. 사용자 승인에 따라 **GitHub Windows 클라우드에서 실제 ARM APPX 빌드**를 진행 중이다. 과거 [초기 보고](reports/2026-12-04.md)는 당시 상태이며 이 체크포인트와 최신 CI 증거를 우선한다.
+**2026-12-04 KST: 사용자가 회식으로 PC를 끄며 작업 중단을 요청했다. 작업을 중단했고 새 빌드를 시작하지 않는다.** 다음 작업은 사용자의 재개 요청 후에 한다.
 
-## 현재 실행
+## 마지막 실행과 결과
 
-- ARM 빌드 run **47298183481**, 소스 `2984b17fb60ceb1a6f5e206c82caf29c47dcfbca`:
+- run **47298183481**, source **2984b17fb60ceb1a6f5e206c82caf29c47dcfbca**:
   https://github.com/che5ya/NetflixRT/actions/runs/47298183481
-- 첫 run `47297519976`은 공식 ISO 다운로드 단계에서 중단되어 앱 컴파일은 NOT_RUN이다. 다운로드 HTTP/exit 진단과 bounded retry를 보강해 위 run으로 재시도했다.
-- `arm-build.yml`의 스크립트 문법 검사는 통과했다. 도구 설치 단계 실행 중이며 ARM 컴파일/서명은 아직 결과 대기다. 재개 시 먼저 실제 run 상태를 확인하고 중복 설치를 시작하지 않는다.
-- 작업은 최대 45분, Windows 기본 실행기 하나다. 새로운 유료 VM이나 자체 실행기를 만들지 않았다. 실제 Billing 잔여량은 미확인이다.
+- 18:05:20 KST 종료, conclusion `cancelled`. 에이전트가 연결된 사용자 GitHub 권한으로 취소했다. UI의 “canceled by @che5ya”는 이 요청을 표시한다.
+- VS 2013 Community Update 5 / Windows 8.1 설치: **성공**, 16분 49초, 공식 ISO SHA-256·Microsoft 서명 검증, exit 0, 재부팅 없음, MSBuild12/XAML targets/WinMD/MakeAppx/SignTool 확인.
+- 사용자가 붙여준 라이브 로그와 스크린샷에 ARM EXE, ARM APPX, appxsym, appxupload 출력 및 **Your package has been successfully created.**가 있다. WinRT 컴파일과 패키지 생성은 관찰됐다.
+- 통합 compile/inspect/sign 단계는 17분 26초 후 취소됐다. 최종 보고 JSON과 검증된 APPX 아티팩트는 없다. **ARM_BUILD_VERIFIED를 PASS로 올리지 않는다.** 실제 지연 위치/원인은 미확정이다.
+- 마지막 summary의 `ARM APPX: NOT_RUN`은 **설치 단계가 작성한 요약**이며, 이후 생성 로그를 부정하지 않는다. 취소 관련 오류 3개는 컴파일 오류가 아니다. Node.js 20 경고는 checkout/upload action 호환성 안내이며 이번 정체의 원인으로 확인되지 않았다.
+- 진단 아티팩트 업로드 성공: `ARM-build-evidence-47298183481`, ID **15825293268**, 3,884 bytes, 보관 3일. APPX 전달 아티팩트는 스킵됐다.
+- 증거: `docs/research/arm-build-attempt.json`, `windows-toolchain-arm-run.json`. 전체 원격 로그/ZIP 내용은 Cloud 전달 호스트 차단 때문에 읽지 못했다.
 
-## 완료한 근거
+## 저장한 후속 수정 (Windows 재실행 안 함)
 
-- 비공개 `che5ya/NetflixRT`의 main에 소스와 워크플로를 push했다. 기존 GitHub 연결로 API·push·Actions dispatch가 동작한다. 가시성 변경·계정 생성·추가 secret 없음.
-- VS 2013 Community Update 5 설치 검증 **성공**: run `47293092162`, 소스 `83b0db3`. Microsoft 공식 ISO의 SHA-256 및 설치 파일 서명을 확인했고 설치 exit 0, 재부팅 없음, MSBuild12/8.1 XAML/WinMD/MakeAppx/SignTool 존재 확인. `docs/research/windows-toolchain-inspection.json`.
-- GitHub 실행기는 일회성이므로 성공한 설치 run의 머신은 다음 빌드에서 재사용되지 않는다. ARM 빌드 workflow는 설치와 실제 빌드를 같은 job에서 수행한다.
-- 공식 Windows 8.1 샘플 프로젝트/manifest를 검사한 뒤 최소 C#5 ARM 프로젝트·App.xaml·manifest·자체 생성 아이콘을 작성했다. 근거는 `docs/research/legacy-project-reference.md`. 현대 .NET/Win10 API는 앱에 넣지 않았다.
-- 순수 로직 호스트 검사 **14 passed / 0 failed**. 소스 `36aec86`의 GitHub host run `47297519705`도 성공했다. WinRT는 host project에서 제외했다.
-- 공식 PlayReady 2.11.2154.0 VSIX의 SHA-256·ARM framework APPX·SDKManifest·76개 WinMD 타입·동봉 EULA를 검사했다. `docs/research/playready-sdk-inspection.json`, `docs/PLAYREADY_RESEARCH.md`. SDK 어댑터 미구현, framework 재배포 권리 미확정. 이번 비보호 APPX에 SDK를 넣지 않는다.
+- MSBuild `/nr:false`: 작업 프로세스 재사용/출력 종료 대기 가능성 제거.
+- CI 인증서 신뢰를 `CurrentUser\Root`에서 상승 권한의 일회성 실행기 `LocalMachine\Root`로 변경: 사용자 루트 저장소 확인창 가능성 회피. 사용자 RT/PC에서 실행하는 스크립트가 아니다.
+- 단계별 진행 메시지·JSON을 즉시 기록하고 build/sign step에 8분 timeout을 추가했다.
+- 위 변경은 예방/진단 보완이며 **정확한 원인을 확인해 해결했다고 주장하지 않는다**. 로컬 diff/YAML 구조만 점검했고 새 Windows job은 실행하지 않았다.
+- 최종 정리 commit에는 `[skip ci]`를 사용해 추가 자동 작업을 만들지 않는다.
 
-## 앱과 다음 게이트
+## 재개 시
 
-- `samples/PlayReadyPoC`: 파일 선택·MediaElement·상태·허용된 오류 코드만 표시. 보호 버튼은 예상대로 `Blocked/MissingSdk`다.
-- `scripts/Build-ArmAppx.ps1`: MSBuild12 ARM 빌드 → MakeAppx 검사 → manifest ARM/OS/의존성·PE ARMNT → 일회성 자체 서명·SignTool 검증. 모든 검사 통과한 경우만 APPX·공개 CER·체크섬·보고를 업로드한다. 개인키 내보내기 없음.
-- 설치/미디어/DRM/Netflix 실기기 결과는 NOT_RUN이다. RT 직접 제어 수단은 없다. 사용자가 artifact를 받아 시험할 수 있도록 `docs/RT_QUICKSTART.md`를 작성했다. 개발자 라이선스/사이드로딩 자격이 자동으로 생기는 것은 아니다.
-- M4 이전 Netflix 서비스/UI 구현 금지. 비보호 실기기 T-001 다음에 PlayReady 어댑터와 정상 보호 테스트로 진행한다.
+1. 이 문서와 AGENTS.md를 읽고 `git status --short`, 실제 GitHub 가시성/실행 중 작업을 확인한다. 사용자는 저장소를 직접 public으로 바꾸겠다고 밝혔다. 에이전트는 가시성을 바꾸지 않았다.
+2. 진단 아티팩트가 남아 있으면 msbuild/makeappx/sign/verify 로그의 존재와 마지막 줄부터 확인한다. `results-receiver.actions.githubusercontent.com` 및 GitHub artifact의 실제 Azure 전달 호스트가 현재 Cloud 네트워크에서 차단돼 있다. 사용자의 텍스트 로그는 별도 관찰 근거다. 네트워크 검증을 우회하지 않는다.
+3. 사용자가 재개를 요청한 뒤 수정된 `arm-build.yml`을 한 번 실행한다. VS 설치는 다시 필요하다(일회성 실행기). 필요하면 사전에 단계별 출력/서명 처리 구조를 추가 검토한다.
+4. 최종 package/PE ARM/OS/의존성/서명 검사 및 업로드를 통과한 경우에만 APPX·공개 CER·SHA-256을 전달한다. 생성된 파일만으로 검증 성공을 주장하지 않는다.
+5. 실제 Surface RT 설치 → 비보호 T-001 → 공식 PlayReady SDK 어댑터/보호 T-002 순서. Netflix 서비스 구현은 M4 이전 금지.
 
-## Cloud와 재개
+## 환경과 기존 검증
 
-- `/workspace/NetflixRT`의 기존 checkout main을 사용한다. 사용자 PC와 별도인 Linux Cloud. 사용자 PC 재시작은 GitHub의 이미 시작한 작업을 중단하지 않지만, 이 대화의 세션 지속/환경 복원 자체는 보장하지 않는다.
-- 사용자가 게시한 Cloud 환경에 다시 연결했고 기존 소스·host SDK·Microsoft 문서 접근을 확인했다.
-- host-only SDK 8.0.428은 `/workspace/.tools/dotnet`. `PATH=/workspace/.tools/dotnet:$PATH bash scripts/test-host.sh`. sandbox named mutex 제한 시 승인된 실행 흐름으로 동일 명령만 재시도한다.
-- `/tmp/netflixrt-research`는 임시 공식 소스 checkout이다. 정확한 SHA와 파일 inventory는 `docs/research`에 있다. 중요한 상태를 /tmp에만 남기지 않는다.
-- GitHub 로그/아티팩트의 별도 전달 호스트는 Cloud에서 403이 관찰됐다. 사용자 GitHub 웹 다운로드와 작업 실행은 별개다. safe JSON을 Check annotations에서도 읽을 수 있게 제공한다. `Legacy toolchain NNN/NNN`, `ARM build NNN/NNN`을 순서대로 합쳐 파싱한다. 한 step 주석 제한을 고려해 조각 크기는 2800자다. 오래된 gh는 `--slurp` 미지원이며 `--paginate` 결과는 복수 JSON 배열일 수 있다.
-- 첫 파티 라이선스는 미확정(MIT 후보). SDK binary·테스트 media·개인 서명키를 저장소에 커밋하지 않는다. 생성 APPX는 Actions private artifact로만 전달한다.
-
-재개 순서: AGENTS.md → 이 문서 → `git status --short` → 위 run 실제 상태 → Check annotations/보고서. 실패 시 해당 단계와 compiler diagnostics를 읽고 Windows 8.1 범위에서 고친다. 성공 시 정확한 소스/해시/아티팩트 링크와 미검증 기기 범위를 문서에 반영하고 사용자에게 전달한다.
+- `/workspace/NetflixRT`, 기존 main checkout. 소스/문서/워크플로는 GitHub에 저장했다. 로컬 PC 개발 환경이나 유료 VM은 필수가 아니다.
+- 호스트 순수 C# 5 로직 **14 passed / 0 failed**. GitHub host run `47297519705` 성공. WinRT 코드는 host project에서 제외된다.
+- host-only .NET 8.0.428: `/workspace/.tools/dotnet`. `PATH=/workspace/.tools/dotnet:$PATH bash scripts/test-host.sh`. named mutex sandbox 제한 시 승인된 실행 흐름으로 같은 명령만 재시도한다.
+- PlayReady 2.11.2154.0 공식 VSIX: 체크섬, ARM framework, SDKManifest, WinMD 76개 타입, EULA 검사 완료. 어댑터·보호 재생·framework 재배포 권리는 미확정. 이번 일반 미디어 앱에는 SDK를 넣지 않았다.
+- RT 설치/영상/음성/DRM/Netflix는 모두 NOT_RUN. 개발자 라이선스·사이드로딩 자격은 자동 생성되지 않는다.
+- SDK binary, 미디어, 개인 서명키, 계정/세션 비밀은 커밋하지 않는다. 첫 파티 공개 라이선스는 미확정이다.
+- 사용자 PC를 꺼도 저장소/Cloud 파일과 GitHub의 완료 기록은 별개다. 다음 세션의 자동 복원/작업 지속은 보장하지 않으며 이 체크포인트로 재개한다.

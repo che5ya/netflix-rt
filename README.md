@@ -10,14 +10,14 @@ Surface RT 1세대의 **Windows RT 8.1 / ARM32**에서 경량 네이티브 미�
 |---|---|
 | 요구사항·로드맵·공개 참조 소스 조사 | 작성, 정확한 SHA 및 파일별 조사 기록 포함 |
 | C# 5 상태/진단 로직 | `HOST_TESTED`: Linux 호스트 테스트 14개 통과 |
-| 일반 미디어 XAML/WinRT 화면 | Windows 8.1 ARM 프로젝트 작성, 첫 CI 컴파일 진행 중 |
+| 일반 미디어 XAML/WinRT 화면 | Windows 8.1 ARM 컴파일 출력·APPX 생성 로그 확인 |
 | PlayReady SDK 확보·ARM 구성 | 공식 2.11.2154.0 체크섬·ARM 파일·WinMD·동봉 EULA 검사 완료. 앱 연결 및 재배포 권리 미확정 |
 | Windows 8.1 빌드 도구 | GitHub Windows 2022에서 VS 2013 설치·8.1 targets 검증 성공, 재부팅 불필요 |
-| ARM APPX | 첫 빌드 진행 중, 성공 여부는 실제 CI 결과로 갱신 |
+| ARM APPX 최종 검증·전달 | `BLOCKED`: 생성 후 후처리 단계가 종료되지 않아 실행 취소. 다운로드용 APPX 업로드 없음 |
 | Surface RT 설치·미디어·DRM | `NOT_RUN`, 실기기 결과 없음 |
 | Netflix 서비스 허용·라이선스·재생 | `NOT_RUN`, M4 이후 별도 판단 |
 
-현재 실행 중인 [ARM 빌드](https://github.com/che5ya/NetflixRT/actions/runs/47298183481)에서 패키지·PE ARM 아키텍처·OS·서명 검증까지 통과한 결과만 아티팩트로 올린다. 호스트 테스트나 ARM 빌드 성공은 Windows RT 설치·재생 성공을 뜻하지 않는다.
+[ARM 빌드](https://github.com/che5ya/NetflixRT/actions/runs/47298183481)는 후처리 지연으로 취소됐고 **사용자 요청에 따라 작업을 중단했다**. 진단 자료만 업로드됐으며, 최종 검증된 APPX는 아직 전달하지 못했다. 다음 실행용 후처리 보완은 저장했지만 재실행하지 않았다. 호스트 테스트나 ARM 빌드 성공은 Windows RT 설치·재생 성공을 뜻하지 않는다.
 
 ## 시작
 

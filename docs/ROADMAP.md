@@ -6,7 +6,7 @@
 |---|---|---|
 | M0 문서/저장소 | 비공개 GitHub main에 코드·문서 반영 완료 | 이슈는 문서 초안으로 유지 |
 | M1 원본/SDK 조사 | 원본 분석, PlayReady 2.11 패키지·ARM 파일·WinMD·EULA 검사, VS 2013 설치 검증 완료 | SDK 통합과 framework 재배포 조건 확정 |
-| M2 ARM 앱 | Windows 8.1 ARM 프로젝트 작성, CI 빌드 진행 중 | 검사된 ARM APPX·RT 설치/시작 |
+| M2 ARM 앱 | ARM EXE/APPX 생성 로그 확인. 후처리 지연으로 취소, 사용자 요청으로 일시 중단 | 검사된 ARM APPX·RT 설치/시작 |
 | M3a 일반 재생 | 절차 준비, BLOCKED | T-001 화면/음성/조작/안전한 오류 |
 | M3b PlayReady | 절차 준비, BLOCKED | T-002 정상 보호 출력 + T-003 실패 처리 |
 | M3c Adaptive/DASH | NOT_RUN | Smooth와 DASH 각각 보호 전달/탐색/버퍼링 입증 |

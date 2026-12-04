@@ -27,7 +27,7 @@ gh workflow run arm-build.yml --ref main
 - [VS 2013 설치 검증 run](https://github.com/che5ya/NetflixRT/actions/runs/47293092162): 설치 exit 0, 재부팅 없음, 8.1 도구 검사 성공.
 - [도구 설치 보고](research/windows-toolchain-inspection.json): 정확한 공식 URL, ISO 크기와 SHA-256, Microsoft 서명, 설치 결과.
 - [프로젝트 기준](research/legacy-project-reference.md): 실제 도구 설치 이후, 공식 Windows 8.1 샘플의 legacy 프로젝트/manifest 구조를 검사해 작성했다.
-- [첫 ARM 빌드 run](https://github.com/che5ya/NetflixRT/actions/runs/47298183481): 실행 결과를 별도 확인한다. 설치 성공만으로 ARM 빌드 상태를 PASS로 바꾸지 않는다.
+- [첫 ARM 빌드 run](https://github.com/che5ya/NetflixRT/actions/runs/47298183481): ARM 출력과 APPX 생성 로그는 확인했으나 후처리 지연으로 취소했다. 최종 검증된 APPX는 업로드되지 않았다. 자세한 상태는 `CHECKPOINT.md`를 따른다.
 - [PlayReady SDK 조사](PLAYREADY_RESEARCH.md): ARM framework 파일과 메타데이터·EULA 검사까지 완료. 이번 비보호 앱은 이 SDK를 참조하거나 재배포하지 않는다.
 
 일반적인 GitHub 플랜의 포함 사용량 안에서 시도하는 경로다. 실제 잔여 사용량/청구액은 계정 Billing에서 확인해야 하며, 이 세션에서 0원 청구를 확인한 것은 아니다. 별도 유료 VM·고사양 실행기·스토리지는 생성하지 않는다.
@@ -60,3 +60,9 @@ PATH=/workspace/.tools/dotnet:$PATH bash scripts/test-host.sh
 ```
 
 Python 3.12+, Linux x64, 공식 Microsoft 다운로드 접근이 필요하다. .NET 8.0.428은 순수 C# 5 로직 테스트 전용이며 앱에 포함되지 않는다. 고정 SHA-512를 검증하며 외부 NuGet 패키지는 없다. Cloud sandbox의 named mutex 제한 때문에 테스트가 실패하면 실행 도구의 승인 흐름으로 해당 명령만 재시도한다. OS 보호나 다운로드 검증은 끄지 않는다.
+
+## 현재 중단 상태
+
+2026-12-04 18:05 KST에 run `47298183481`을 취소했다. 설치는 16분 49초에 성공했고, 이후 통합 빌드/서명 단계가 17분 이상 끝나지 않았다. 사용자 제공 로그에는 ARM EXE 및 APPX 생성 성공이 있다. 마지막 도구 설치 요약의 `ARM APPX: NOT_RUN`은 그 설치 단계의 범위이며 이후 패키지 생성 로그와 구분한다. 취소 오류를 컴파일 오류로 취급하지 않는다.
+
+다음 실행용 소스에는 `/nr:false`, 일회성 CI 실행기의 `LocalMachine` 인증서 저장소 사용, 단계별 진행 JSON, 빌드/서명 step 8분 한도를 추가했다. 이는 프로세스 종료 대기와 무인 인증서 확인창 가능성을 줄이기 위한 수정이며 **원인 확정 또는 Windows 재검증 완료가 아니다**. 사용자 중단 요청에 따라 새 빌드는 시작하지 않았다.

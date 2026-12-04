@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "source_commit": "2984b17fb60ceb1a6f5e206c82caf29c47dcfbca",
+  "run_id": 47298183481,
+  "run_url": "https://github.com/che5ya/NetflixRT/actions/runs/47298183481",
+  "job": {
+    "completed_at": "2026-12-04T09:05:20Z",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-04T08:30:52Z",
+    "status": "completed",
+    "steps": [
+      {
+        "completed_at": "2026-12-04T08:30:54Z",
+        "conclusion": "success",
+        "name": "Set up job",
+        "started_at": "2026-12-04T08:30:53Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-04T08:30:59Z",
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4",
+        "started_at": "2026-12-04T08:30:54Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-04T08:30:59Z",
+        "conclusion": "success",
+        "name": "Validate build scripts before installing tools",
+        "started_at": "2026-12-04T08:30:59Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-04T08:47:48Z",
+        "conclusion": "success",
+        "name": "Install verified Windows 8.1 toolchain",
+        "started_at": "2026-12-04T08:30:59Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-04T09:05:14Z",
+        "conclusion": "cancelled",
+        "name": "Compile ARM, inspect APPX and test-sign",
+        "started_at": "2026-12-04T08:47:48Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-04T09:05:14Z",
+        "conclusion": "skipped",
+        "name": "Upload verified ARM diagnostic package",
+        "started_at": "2026-12-04T09:05:14Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-04T09:05:16Z",
+        "conclusion": "success",
+        "name": "Upload build evidence",
+        "started_at": "2026-12-04T09:05:14Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-04T09:05:18Z",
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4",
+        "started_at": "2026-12-04T09:05:16Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-04T09:05:18Z",
+        "conclusion": "success",
+        "name": "Complete job",
+        "started_at": "2026-12-04T09:05:18Z",
+        "status": "completed"
+      }
+    ]
+  },
+  "package_generation": {
+    "result": "OBSERVED_IN_USER_PROVIDED_CI_LOG",
+    "target": "Windows 8.1 / ARM",
+    "output_files": [
+      "NetflixRT.Poc.Sample.exe",
+      "NetflixRT.Poc.Sample_1.0.0.0_ARM.appx",
+      "NetflixRT.Poc.Sample_1.0.0.0_ARM.appxsym",
+      "NetflixRT.Poc.Sample_1.0.0.0_ARM.appxupload"
+    ],
+    "last_log_line": "Your package has been successfully created.",
+    "observation_note": "User pasted the live GitHub log and provided a screenshot. Full runner paths omitted."
+  },
+  "arm_build_verified": "BLOCKED",
+  "blocker": "The combined build/inspection/signing step did not finish; the agent cancelled the run after over 17 minutes in that step. No final verification JSON or verified APPX artifact was produced.",
+  "root_cause": "NOT_CONFIRMED",
+  "possible_waits": [
+    "MSBuild worker process reuse / output pipe termination",
+    "CurrentUser Root certificate trust confirmation"
+  ],
+  "evidence_artifact": {
+    "id": 15825293268,
+    "name": "ARM-build-evidence-47298183481",
+    "size_bytes": 3884,
+    "retention_days": 3
+  },
+  "package_artifact": "NOT_UPLOADED",
+  "rt_install": "NOT_RUN",
+  "rt_media": "NOT_RUN",
+  "rt_drm": "NOT_RUN",
+  "netflix_playback": "NOT_RUN",
+  "next_workflow_changes": "Disable MSBuild node reuse; import the CI test certificate into the elevated disposable runner machine root; checkpoint each stage; limit build/sign step to 8 minutes. These changes have not been run on Windows.",
+  "paused_at_user_request": true
+}
