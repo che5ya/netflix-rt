@@ -36,6 +36,9 @@ try {
     $package = Join-Path $work 'package.bin'
     Invoke-WebRequest -Uri $url -OutFile $package -TimeoutSec 90
     $report.sdk.sha256 = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($report.sdk.sha256 -ne 'f4e7fe938dea96ab282407cd79ff82621227adc895a31ef54f655680070f99f3') {
+        throw 'Official SDK package changed from the inspected SHA-256; review before use.'
+    }
     $report.sdk.bytes = (Get-Item -LiteralPath $package).Length
     $header = [IO.File]::ReadAllBytes($package)
     $extract = Join-Path $work 'contents'
@@ -129,8 +132,16 @@ try {
 } finally {
     $report | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $out 'report.json') -Encoding utf8
     # Keep a small, credential-free result visible through the Checks API as well.
-    $notice = ($report | ConvertTo-Json -Depth 8 -Compress).Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-    Write-Host ('::notice title=Legacy SDK inspection::' + $notice)
+    $json = $report | ConvertTo-Json -Depth 8 -Compress
+    # GitHub truncates long annotation messages; keep each part below that limit.
+    $chunkSize = 2800
+    $parts = [int][Math]::Ceiling($json.Length / [double]$chunkSize)
+    for ($part = 0; $part -lt $parts; $part++) {
+        $offset = $part * $chunkSize
+        $notice = $json.Substring($offset, [Math]::Min($chunkSize, $json.Length - $offset))
+        $notice = $notice.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+        Write-Host ('::notice title=Legacy SDK inspection {0:D3}/{1:D3}::{2}' -f ($part + 1), $parts, $notice)
+    }
     @(
         '# Windows legacy build probe',
         ('Base tools: **' + $report.build_readiness + '**'),
