@@ -40,7 +40,7 @@
 
 ## 호스트/CI
 
-`bash scripts/test-host.sh`는 순수 상태 전환 및 허용된 진단 출력만 검증한다. 14개 테스트가 실제 실행되고 nonzero exit가 CI로 전달된다. 라이선스 이벤트는 로직 입력일 뿐 실제 DRM이 아니다. `.github/workflows/host.yml`에는 hosted Linux 검사만 있다. 레거시 SDK가 없을 hosted Windows job이나 외부 PR을 실행하는 self-hosted runner는 구성하지 않는다.
+`bash scripts/test-host.sh`는 순수 상태 전환 및 허용된 진단 출력만 검증한다. 14개 테스트가 실제 실행되고 nonzero exit가 CI로 전달된다. 라이선스 이벤트는 로직 입력일 뿐 실제 DRM이 아니다. `.github/workflows/host.yml`은 Linux 검사다. `arm-build.yml`은 수동 실행하는 GitHub Windows 작업이며, 검증된 Microsoft 설치본으로 VS 2013/Windows 8.1 도구를 구성하고 ARM 컴파일·APPX manifest/PE/의존성·테스트 서명을 검사한다. SDK 바이너리나 개인키를 아티팩트에 넣지 않는다. self-hosted runner는 없다.
 
 ## 오류 분류
 

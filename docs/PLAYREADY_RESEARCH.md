@@ -8,22 +8,36 @@ Microsoft 공식 문서 저장소 [MicrosoftDocs/PlayReady](https://github.com/M
 
 | 공식 원본 경로 | 확인한 내용 | 한계 |
 |---|---|---|
-| [Docs/Overview/playready-on-windows.md](https://github.com/MicrosoftDocs/PlayReady/blob/6205043b52d52ad0e0a6628c8820c3cae1897080/Docs/Overview/playready-on-windows.md) | 8.1 Store SDK와 Windows 10 UWP 경로를 구분 | 설치 파일·ARM 라이브러리 미확보 |
+| [Docs/Overview/playready-on-windows.md](https://github.com/MicrosoftDocs/PlayReady/blob/6205043b52d52ad0e0a6628c8820c3cae1897080/Docs/Overview/playready-on-windows.md) | 8.1 Store SDK와 Windows 10 UWP 경로를 구분 | 실제 SDK 패키지는 아래 CI 검사로 별도 확인 |
 | [Docs/Overview/developing-applications.md](https://github.com/MicrosoftDocs/PlayReady/blob/6205043b52d52ad0e0a6628c8820c3cae1897080/Docs/Overview/developing-applications.md) | OS 내장 클라이언트 사용 설명, 8.1 문서/샘플 링크 | SDK 재배포 EULA나 Netflix 접근 허가는 아님 |
 | [Docs/Packaging/content-encryption-modes.md](https://github.com/MicrosoftDocs/PlayReady/blob/6205043b52d52ad0e0a6628c8820c3cae1897080/Docs/Packaging/content-encryption-modes.md) | Windows 8/8.1을 PlayReady 2.x 계열로 설명 | 이 Surface RT의 정확한 버전·신뢰 상태 미측정 |
 | [Docs/Advanced/TestContent/playready-2x-test-content.md](https://github.com/MicrosoftDocs/PlayReady/blob/6205043b52d52ad0e0a6628c8820c3cae1897080/Docs/Advanced/TestContent/playready-2x-test-content.md) | clear/protected Smooth, DASH 테스트 스트림 | URL 생존·RT TLS·장치 디코딩 미확인 |
 | [Docs/Advanced/TestServers/playready-test-server-service.md](https://github.com/MicrosoftDocs/PlayReady/blob/6205043b52d52ad0e0a6628c8820c3cae1897080/Docs/Advanced/TestServers/playready-test-server-service.md) | 공식 테스트 라이선스 서버와 테스트 조건 | 실제 라이선스 요청 안 함 |
 
-`learn.microsoft.com`, `marketplace.visualstudio.com` 직접 HTTPS는 현재 Cloud proxy CONNECT 403으로 차단됐다. 이는 공급자가 SDK를 삭제했다는 증거가 아니다. 두 도메인의 허용을 환경 초안에 저장했으나 적용/게시는 별개다. GitHub의 공식 문서 원본은 정상 열람했다.
+초기에는 `learn.microsoft.com`, `marketplace.visualstudio.com`이 Cloud proxy CONNECT 403으로 차단됐지만 환경 게시 후 두 문서 사이트에 HTTP 200으로 접근했다. SDK CDN 및 GitHub artifact/log 전달 호스트는 별도 정책 대상이다. SDK 실물 검사는 GitHub Windows 실행기에서 수행했다.
 
-## 레거시 SDK: 아직 BLOCKED
+## 실제 SDK 패키지 검사 — 2026-12-04 추가
+
+GitHub `windows-2022` 실행기에서 공식 Marketplace 버전 **2.11.2154.0**을 다운로드하고 ZIP/VSIX 구조, SDKManifest, WinMD 메타데이터를 검사했다. 패키지 SHA-256: `f4e7fe938dea96ab282407cd79ff82621227adc895a31ef54f655680070f99f3` (4,709,450 bytes). 후속 실행에서 이 값을 고정해 검증한다.
+
+- 실제 ARM framework 파일: `AppX/Retail/arm/Microsoft.Media.PlayReadyClient.arm.2.11.2154.0.appx`.
+- SDKManifest: `MinVSVersion=12.0`, `MinOSVersion=6.3.0`, `MaxPlatformVersion=8.1`, `AppX-ARM` 명시.
+- VSIX 설치 대상: `Microsoft.ExtensionSDK`, Windows `v8.1`, SDK 이름 `Microsoft.Media.PlayReadyClient`.
+- WinMD에서 동일 namespace의 76개 타입을 읽었다. `IPlayReadyServiceRequest.BeginServiceRequest/NextServiceRequest`, `PlayReadyIndividualizationServiceRequest`, `PlayReadyLicenseAcquisitionServiceRequest`, `PlayReadyStatics.MediaProtectionSystemId` 등의 이름을 확인했다. 메서드 이름 확인만으로 완전한 시그니처/런타임 호출 검증을 대신하지 않는다.
+- [기계 판독 가능한 검사 결과](research/playready-sdk-inspection.json). 검사 대상은 메타데이터이며 native SDK를 실행하지 않았다.
+
+동봉 `EULA.rtf`도 Windows의 RTF reader로 읽었다. 1항은 Windows 프로그램 설계·개발·시험을 위한 설치/사용을 허용하고, 2항은 Windows Store 배포에 별도 개발자 조건을 적용한다. 3항은 소프트웨어 자체를 다른 사람이 복사하도록 게시하는 것을 제한한다. 이 문서만으로 SDK framework APPX의 일반 재배포를 허용한다고 판단하지 않는다. 자동 검사 결과에는 SDK 바이너리를 포함하지 않고, SDK 원본은 Microsoft에서 별도로 받는다. 법적 해석이나 공개 배포 허가를 확정한 것은 아니다.
+
+**다운로드·패키지 검사 완료**와 **설치/ARM 빌드/RT DRM 미검증**을 구분한다. 기존의 SDK 확보 자체에 대한 불확실성은 이 검사로 갱신됐다. 다음 항목은 아직 설치/통합 단계의 조건이다.
+
+## 레거시 도구 및 SDK 통합 조건
 
 - 공식 배포 후보: [Microsoft PlayReady Client SDK for Windows 8.1 Store Apps](https://marketplace.visualstudio.com/items?itemName=MicrosoftPlayReadyTeam.MicrosoftPlayReadyClientSDKforWindows81StoreApps).
 - 공식 8.1 문서: [Developing PlayReady Windows Store and Web Apps](https://learn.microsoft.com/previous-versions/windows/apps/dn468834(v=ieb.10)).
 - 공식 문서에 남은 샘플 링크: `https://code.msdn.microsoft.com/windowsapps/PlayReady-sample-for-bb3065e7` (다운로드/리다이렉트 미검증).
 - Smooth Streaming 후보: [Windows 8.1 SDK listing](https://marketplace.visualstudio.com/items?itemName=Cenkd.MicrosoftSmoothStreamingClientSDKforWindows81). 게시자/서명/EULA/ARM을 직접 확인하기 전 설치하지 않는다.
 
-Windows PC에서 설치 파일의 Microsoft 출처·서명, 정확한 제품명·버전, SDKManifest.xml, WinMD의 `Microsoft.Media.PlayReadyClient` API, ARM 참조/런타임, 샘플, REDIST/EULA를 확인해야 한다. 핸드오프의 네임스페이스는 후보이며 이번에 실제 WinMD를 열어 확인한 것은 아니다. extension SDK 버전·activation GUID·서비스 요청 함수 서명을 코드에 추측해서 넣지 않았다.
+Windows 실행기에서 실제 SDK 패키지·SDKManifest·WinMD namespace·ARM 파일·EULA를 확인했다. 앱에 통합하기 전 공식 SDK의 초기화 방식과 전체 함수 시그니처, 설치/의존성 배포 조건을 추가 검증해야 한다. activation GUID와 서비스 요청 함수 서명을 코드에 추측해서 넣지 않았다.
 
 Microsoft 문서의 OS 내장 클라이언트 사용료 설명은 SDK binary 재배포 권리를 포괄하지 않는다. SDK/샘플/프레임워크 패키지의 개별 조건과 ARM dependency의 배포 허용 범위를 설치된 원본에서 기록한다. NuGet의 현대 PlayReady/Windows 10 SDK를 대체재로 사용하지 않는다.
 
@@ -67,4 +81,4 @@ Smooth Streaming SDK가 MPD를 지원한다는 근거는 없다. `.ismv` 개별 
 
 ## 현재 판단
 
-M0/M1 연구와 일반 미디어 스켈레톤 준비는 진행 가능. M1 SDK 항목과 M2/M3 실행은 레거시 SDK/Windows 실행기/실기기 결과 전까지 BLOCKED. M4는 미착수다. 탈옥 상태, 앱 설치 성공, MSL 로그인, 공식 DRM 테스트 성공 중 어느 것도 Netflix 접근 허용이나 재생 성공의 대체 증거가 아니다.
+Windows 클라우드 실행기에서 VS 2013/Windows 8.1 빌드 도구 설치를 검증했으며 M2 비보호 ARM 앱 빌드를 진행 중이다. PlayReady SDK 어댑터와 RT 보호 재생은 BLOCKED, M4는 미착수다. 탈옥 상태, 앱 설치 성공, MSL 로그인, 공식 DRM 테스트 성공 중 어느 것도 Netflix 접근 허용이나 재생 성공의 대체 증거가 아니다.

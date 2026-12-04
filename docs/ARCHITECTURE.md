@@ -8,7 +8,7 @@ flowchart LR
     PR --> PMP[OS 보호 미디어 경로]
 ```
 
-현재 `samples/PlayReadyPoC/Logic`만 호스트에서 컴파일/실행했다. `MainPage.xaml*`는 소스 초안이다. Windows 전용 프로젝트는 설치된 8.1 SDK 템플릿 확인 후 만든다. 보호 재생 어댑터는 아직 없다.
+현재 `samples/PlayReadyPoC/Logic`은 호스트에서 컴파일/실행했다. Windows 8.1 빌드 도구 설치와 공식 legacy 프로젝트 구조를 검사한 뒤 `samples/PlayReadyPoC/NetflixRT.Poc.Sample.csproj`를 작성했다. ARM 컴파일·패키지·서명은 Windows CI로 검증하며 실기기 결과와 구분한다. 보호 재생 어댑터는 아직 없다.
 
 ## 책임
 

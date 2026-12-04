@@ -9,14 +9,14 @@
 - 경량 네이티브 앱. NetflixRT만 개발한다. DisneyPlusRT와 범용 StreamRT는 별개다.
 - 정상 인증, 허가된 접근과 라이선스, OS의 보호 미디어 경로만 사용한다.
 - 첫 합격 기준은 공식 보호 테스트 콘텐츠의 실제 화면·음성 출력이다. Netflix 호환성은 별도다.
-- 현재 사용자 PC에는 레거시 SDK가 없다. PC에서 빌드 가능하면 진행하기를 희망한다. 연결된 Codex 실행기는 Linux뿐이므로 PC 작업은 안내/스크립트로 전달한다.
+- 현재 사용자 PC에는 레거시 SDK가 없다. 이후 사용자가 승인한 기본 경로는 GitHub Actions의 Windows 클라우드 빌드다. Codex의 Linux Cloud에서 소스를 작성하고 GitHub Windows 실행기에서 빌드하며, 사용자 PC 개발 환경은 필수가 아니다.
 
 ## 우선 설계 / 아직 확정되지 않은 제안
 
 | 항목 | 제안 | 입증할 것 |
 |---|---|---|
-| 앱 | Windows 8.1 Store App, C# 5/XAML | 설치된 템플릿·API·ARM APPX |
-| 빌드 | VS 2013 Update 5, MSBuild 12, Windows 8.1 SDK | 현재 PC OS에서 설치·실행 가능 여부 |
+| 앱 | Windows 8.1 Store App, C# 5/XAML | 실제 8.1 SDK·공식 프로젝트 구조·API·ARM APPX |
+| 빌드 | VS 2013 Update 5, MSBuild 12, Windows 8.1 SDK | GitHub Windows 설치 검증 완료, 실제 ARM 컴파일·패키지 검사 |
 | DRM | Windows 8.1용 PlayReady Client SDK | 정식 배포본·ARM·EULA·보호 경로 |
 | 적응형 재생 | Smooth Streaming 조사 후 DASH 별도 평가 | 공식 SDK·보호 전달 경로 |
 | 라이선스 | MIT 후보 | 저작권자 결정 및 제3자 조건 |
