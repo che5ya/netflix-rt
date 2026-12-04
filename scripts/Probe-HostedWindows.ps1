@@ -92,6 +92,9 @@ try {
     # Do not print arbitrary exception messages, headers, response bodies or environment values.
 } finally {
     $report | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $out 'report.json') -Encoding utf8
+    # Keep a small, credential-free result visible through the Checks API as well.
+    $notice = ($report | ConvertTo-Json -Depth 8 -Compress).Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+    Write-Host ('::notice title=Legacy SDK inspection::' + $notice)
     @(
         '# Windows legacy build probe',
         ('Base tools: **' + $report.build_readiness + '**'),
