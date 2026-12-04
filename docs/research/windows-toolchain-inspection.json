@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "source_commit": "83b0db37a9f6e148c14eed187cb4baf13a0bd966",
+  "status": "BASE_TOOLS_VERIFIED",
+  "stage": "verify-installed-targets",
+  "arm_build": "NOT_RUN",
+  "media_source": "https://download.microsoft.com/download/A/A/D/AAD1AA11-FF9A-4B3C-8601-054E89260B78/vs2013.5_ce_enu.iso",
+  "expected_sha256": "7de2340d9570895451c5f5d9f2081db860a4f753e7596e31b2742390a6d0e6bc",
+  "checksum_reference": "sous-chefs/visualstudio@adff1478de6f048af0f4119d94263b03f8bdcaad:attributes/vs2013.rb",
+  "free_disk_gib": 109.88,
+  "memory_gib": 7.99,
+  "processors": 2,
+  "bytes": 5115258880,
+  "actual_sha256": "7de2340d9570895451c5f5d9f2081db860a4f753e7596e31b2742390a6d0e6bc",
+  "installer_signature": "Valid",
+  "installer_signer": "CN=Microsoft Corporation, OU=MOPR, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+  "installer_exit": 0,
+  "reboot_required": false,
+  "installer_diagnostics": [
+    "[1984:1BA0][2026-12-04T08:15:54]i000: MUX:  Apply Complete: Disk Space Used in bytes for Installation:  MaxAppDrive: 0  MaxSysDrive: 13684326400  AppDrive: 0  SysDrive: 13682757632",
+    "[1984:1BA0][2026-12-04T08:15:54]i399: Apply complete, result: 0x0, restart: None, ba requested restart:  No"
+  ],
+  "preflight_exit": 0,
+  "template_candidates": []
+}

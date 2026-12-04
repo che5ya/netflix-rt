@@ -1,0 +1,729 @@
+{
+  "schema_version": 1,
+  "os": "10.0.20348.0",
+  "image": "20261129.381.1",
+  "source_commit": "081a9c214a26ba6fb1bee9d7b04c9c6f00bf1e93",
+  "build_readiness": "BLOCKED",
+  "arm_build": "NOT_RUN",
+  "sdk": {
+    "status": "DOWNLOADED_AND_INSPECTED_NOT_INSTALLED",
+    "version": "2.11.2154.0",
+    "sha256": "f4e7fe938dea96ab282407cd79ff82621227adc895a31ef54f655680070f99f3",
+    "bytes": 4709450,
+    "container": "ZIP_OR_VSIX",
+    "file_count": 15,
+    "arm_candidates": [
+      "AppX\\Retail\\arm\\Microsoft.Media.PlayReadyClient.arm.2.11.2154.0.appx"
+    ],
+    "metadata_candidates": [
+      "EULA.rtf",
+      "extension.vsixmanifest",
+      "SDKManifest.xml",
+      "References\\CommonConfiguration\\neutral\\Microsoft.Media.PlayReadyClient.winmd"
+    ],
+    "manifest_xml": "<FileList\r\n  DisplayName = \"Microsoft PlayReady Client SDK\"\r\n  ProductFamilyName = \"Microsoft.Media.PlayReadyClient, Version=2.11.2154.0\"\r\n  FrameworkIdentity = \"Name=Microsoft.Media.PlayReadyClient.2, MinVersion=2.11.2154.0\"\r\n  MinVSVersion = \"12.0\"\r\n  SupportPrefer32Bit = \"False\"\r\n  ArchitectureForRuntime = \"OS\"\r\n  MinOSVersion = \"6.3.0\"\r\n  MaxOSVersionTested = \"6.3.0\"\r\n  MaxPlatformVersion = \"8.1\"\r\n  AppX-x86 = \".\\AppX\\Retail\\x86\\Microsoft.Media.PlayReadyClient.x86.2.11.2154.0.appx\"\r\n  AppX-x64 = \".\\AppX\\Retail\\x64\\Microsoft.Media.PlayReadyClient.x64.2.11.2154.0.appx\"\r\n  AppX-ARM = \".\\AppX\\Retail\\arm\\Microsoft.Media.PlayReadyClient.arm.2.11.2154.0.appx\" >\r\n    \r\n    <File Reference = \"Microsoft.Media.PlayReadyClient.winmd\" />\r\n</FileList>\r\n",
+    "vsix_manifest_xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<PackageManifest Version=\"2.0.0\" xmlns=\"http://schemas.microsoft.com/developer/vsx-schema/2011\">\r\n    <Metadata>\r\n        <Identity Id=\"Microsoft.Media.PlayReadyClient.2\" Version=\"2.11.2154.0\" Language=\"en-US\" Publisher=\"Microsoft\" />\r\n        <DisplayName>Microsoft PlayReady Client SDK for Windows 8.1 Store Apps</DisplayName>\r\n        <Description>The Microsoft PlayReady Client SDK for Windows 8.1 Store apps allows Windows 8.1 application developers to utilize Microsoft PlayReady content access technology for protecting digital content from unauthorized usage.  PlayReady support within Windows 8.1 enables the secure distribution of multimedia content over the Web and enforces rules chosen by the content provider.</Description>\r\n        <MoreInfo>http://www.microsoft.com/PlayReady</MoreInfo>\r\n        <License>EULA.rtf</License> \r\n    </Metadata>\r\n    <Installation Scope=\"global\" AllUsers=\"true\">\r\n        <InstallationTarget Id=\"Microsoft.ExtensionSDK\"\r\n                            TargetPlatformIdentifier=\"Windows\"\r\n                            TargetPlatformVersion=\"v8.1\"\r\n                            SdkName=\"Microsoft.Media.PlayReadyClient\"\r\n                            SdkVersion=\"2.11.2154.0\" />\r\n    </Installation>\r\n    <Assets>\r\n        <Asset Type=\"Microsoft.ExtensionSDK\" Path=\"SDKManifest.xml\"/>\r\n    </Assets>\r\n</PackageManifest>\r\n",
+    "metadata_types": [
+      {
+        "name": "PlayReadyDecryptorSetup",
+        "methods": []
+      },
+      {
+        "name": "PlayReadyEncryptionAlgorithm",
+        "methods": []
+      },
+      {
+        "name": "IPlayReadyContentHeader",
+        "methods": [
+          "get_KeyId",
+          "get_KeyIdString",
+          "get_LicenseAcquisitionUrl",
+          "get_LicenseAcquisitionUserInterfaceUrl",
+          "get_DomainServiceId",
+          "get_EncryptionType",
+          "get_CustomAttributes",
+          "get_DecryptorSetup",
+          "GetSerializedHeader",
+          "get_HeaderWithEmbeddedUpdates"
+        ]
+      },
+      {
+        "name": "PlayReadyContentHeader",
+        "methods": [
+          ".ctor",
+          ".ctor",
+          ".ctor",
+          "get_KeyId",
+          "get_KeyIdString",
+          "get_LicenseAcquisitionUrl",
+          "get_LicenseAcquisitionUserInterfaceUrl",
+          "get_DomainServiceId",
+          "get_EncryptionType",
+          "get_CustomAttributes",
+          "get_DecryptorSetup",
+          "GetSerializedHeader",
+          "get_HeaderWithEmbeddedUpdates"
+        ]
+      },
+      {
+        "name": "IPlayReadyContentHeaderFactory",
+        "methods": [
+          "CreateInstanceFromWindowsMediaDrmHeader",
+          "CreateInstanceFromComponents",
+          "CreateInstanceFromPlayReadyHeader"
+        ]
+      },
+      {
+        "name": "IPlayReadyServiceRequest",
+        "methods": [
+          "get_Uri",
+          "put_Uri",
+          "get_ResponseCustomData",
+          "get_ChallengeCustomData",
+          "put_ChallengeCustomData",
+          "BeginServiceRequest",
+          "NextServiceRequest",
+          "GenerateManualEnablingChallenge",
+          "ProcessManualEnablingResponse"
+        ]
+      },
+      {
+        "name": "PlayReadySoapMessage",
+        "methods": [
+          "GetMessageBody",
+          "get_MessageHeaders",
+          "get_Uri"
+        ]
+      },
+      {
+        "name": "IPlayReadyContentResolver",
+        "methods": [
+          "ServiceRequest"
+        ]
+      },
+      {
+        "name": "PlayReadyContentResolver",
+        "methods": [
+          "ServiceRequest"
+        ]
+      },
+      {
+        "name": "IPlayReadyIndividualizationServiceRequest",
+        "methods": []
+      },
+      {
+        "name": "PlayReadyIndividualizationServiceRequest",
+        "methods": [
+          ".ctor",
+          "get_Uri",
+          "put_Uri",
+          "get_ResponseCustomData",
+          "get_ChallengeCustomData",
+          "put_ChallengeCustomData",
+          "BeginServiceRequest",
+          "NextServiceRequest",
+          "GenerateManualEnablingChallenge",
+          "ProcessManualEnablingResponse",
+          "get_ProtectionSystem",
+          "get_Type"
+        ]
+      },
+      {
+        "name": "IPlayReadyDomainJoinServiceRequest",
+        "methods": [
+          "get_DomainAccountId",
+          "put_DomainAccountId",
+          "get_DomainFriendlyName",
+          "put_DomainFriendlyName",
+          "get_DomainServiceId",
+          "put_DomainServiceId"
+        ]
+      },
+      {
+        "name": "PlayReadyDomainJoinServiceRequest",
+        "methods": [
+          ".ctor",
+          "get_DomainAccountId",
+          "put_DomainAccountId",
+          "get_DomainFriendlyName",
+          "put_DomainFriendlyName",
+          "get_DomainServiceId",
+          "put_DomainServiceId",
+          "get_Uri",
+          "put_Uri",
+          "get_ResponseCustomData",
+          "get_ChallengeCustomData",
+          "put_ChallengeCustomData",
+          "BeginServiceRequest",
+          "NextServiceRequest",
+          "GenerateManualEnablingChallenge",
+          "ProcessManualEnablingResponse",
+          "get_ProtectionSystem",
+          "get_Type"
+        ]
+      },
+      {
+        "name": "IPlayReadyDomainLeaveServiceRequest",
+        "methods": [
+          "get_DomainAccountId",
+          "put_DomainAccountId",
+          "get_DomainServiceId",
+          "put_DomainServiceId"
+        ]
+      },
+      {
+        "name": "PlayReadyDomainLeaveServiceRequest",
+        "methods": [
+          ".ctor",
+          "get_DomainAccountId",
+          "put_DomainAccountId",
+          "get_DomainServiceId",
+          "put_DomainServiceId",
+          "get_Uri",
+          "put_Uri",
+          "get_ResponseCustomData",
+          "get_ChallengeCustomData",
+          "put_ChallengeCustomData",
+          "BeginServiceRequest",
+          "NextServiceRequest",
+          "GenerateManualEnablingChallenge",
+          "ProcessManualEnablingResponse",
+          "get_ProtectionSystem",
+          "get_Type"
+        ]
+      },
+      {
+        "name": "IPlayReadyLicenseAcquisitionServiceRequest",
+        "methods": [
+          "get_ContentHeader",
+          "put_ContentHeader",
+          "get_DomainServiceId",
+          "put_DomainServiceId"
+        ]
+      },
+      {
+        "name": "PlayReadyLicenseAcquisitionServiceRequest",
+        "methods": [
+          ".ctor",
+          "get_ContentHeader",
+          "put_ContentHeader",
+          "get_DomainServiceId",
+          "put_DomainServiceId",
+          "get_Uri",
+          "put_Uri",
+          "get_ResponseCustomData",
+          "get_ChallengeCustomData",
+          "put_ChallengeCustomData",
+          "BeginServiceRequest",
+          "NextServiceRequest",
+          "GenerateManualEnablingChallenge",
+          "ProcessManualEnablingResponse",
+          "get_ProtectionSystem",
+          "get_Type"
+        ]
+      },
+      {
+        "name": "IPlayReadyMeteringReportServiceRequest",
+        "methods": [
+          "get_MeteringCertificate",
+          "put_MeteringCertificate"
+        ]
+      },
+      {
+        "name": "PlayReadyMeteringReportServiceRequest",
+        "methods": [
+          ".ctor",
+          "get_MeteringCertificate",
+          "put_MeteringCertificate",
+          "get_Uri",
+          "put_Uri",
+          "get_ResponseCustomData",
+          "get_ChallengeCustomData",
+          "put_ChallengeCustomData",
+          "BeginServiceRequest",
+          "NextServiceRequest",
+          "GenerateManualEnablingChallenge",
+          "ProcessManualEnablingResponse",
+          "get_ProtectionSystem",
+          "get_Type"
+        ]
+      },
+      {
+        "name": "IPlayReadyRevocationServiceRequest",
+        "methods": []
+      },
+      {
+        "name": "PlayReadyRevocationServiceRequest",
+        "methods": [
+          ".ctor",
+          "get_Uri",
+          "put_Uri",
+          "get_ResponseCustomData",
+          "get_ChallengeCustomData",
+          "put_ChallengeCustomData",
+          "BeginServiceRequest",
+          "NextServiceRequest",
+          "GenerateManualEnablingChallenge",
+          "ProcessManualEnablingResponse",
+          "get_ProtectionSystem",
+          "get_Type"
+        ]
+      },
+      {
+        "name": "IPlayReadyLicenseManagement",
+        "methods": [
+          "DeleteLicenses"
+        ]
+      },
+      {
+        "name": "PlayReadyLicenseManagement",
+        "methods": [
+          "DeleteLicenses"
+        ]
+      },
+      {
+        "name": "IPlayReadyLicense",
+        "methods": [
+          "get_FullyEvaluated",
+          "get_UsableForPlay",
+          "get_ExpirationDate",
+          "get_ExpireAfterFirstPlay",
+          "get_DomainAccountID",
+          "get_ChainDepth",
+          "GetKIDAtChainDepth"
+        ]
+      },
+      {
+        "name": "PlayReadyLicense",
+        "methods": [
+          "get_FullyEvaluated",
+          "get_UsableForPlay",
+          "get_ExpirationDate",
+          "get_ExpireAfterFirstPlay",
+          "get_DomainAccountID",
+          "get_ChainDepth",
+          "GetKIDAtChainDepth"
+        ]
+      },
+      {
+        "name": "IPlayReadyLicenseIterableFactory",
+        "methods": [
+          "CreateInstance"
+        ]
+      },
+      {
+        "name": "PlayReadyLicenseIterable",
+        "methods": [
+          ".ctor",
+          "First"
+        ]
+      },
+      {
+        "name": "PlayReadyLicenseIterator",
+        "methods": [
+          "get_Current",
+          "get_HasCurrent",
+          "MoveNext",
+          "GetMany"
+        ]
+      },
+      {
+        "name": "IPlayReadyDomain",
+        "methods": [
+          "get_AccountId",
+          "get_ServiceId",
+          "get_Revision",
+          "get_FriendlyName",
+          "get_DomainJoinUrl"
+        ]
+      },
+      {
+        "name": "PlayReadyDomain",
+        "methods": [
+          "get_AccountId",
+          "get_ServiceId",
+          "get_Revision",
+          "get_FriendlyName",
+          "get_DomainJoinUrl"
+        ]
+      },
+      {
+        "name": "IPlayReadyDomainIterableFactory",
+        "methods": [
+          "CreateInstance"
+        ]
+      },
+      {
+        "name": "PlayReadyDomainIterable",
+        "methods": [
+          ".ctor",
+          "First"
+        ]
+      },
+      {
+        "name": "PlayReadyDomainIterator",
+        "methods": [
+          "get_Current",
+          "get_HasCurrent",
+          "MoveNext",
+          "GetMany"
+        ]
+      },
+      {
+        "name": "IPlayReadyStatics",
+        "methods": [
+          "get_DomainJoinServiceRequestType",
+          "get_DomainLeaveServiceRequestType",
+          "get_IndividualizationServiceRequestType",
+          "get_LicenseAcquirerServiceRequestType",
+          "get_MeteringReportServiceRequestType",
+          "get_RevocationServiceRequestType",
+          "get_MediaProtectionSystemId",
+          "get_PlayReadySecurityVersion"
+        ]
+      },
+      {
+        "name": "IPlayReadyStatics2",
+        "methods": [
+          "get_PlayReadyCertificateSecurityLevel"
+        ]
+      },
+      {
+        "name": "PlayReadyStatics",
+        "methods": [
+          "get_PlayReadyCertificateSecurityLevel",
+          "get_DomainJoinServiceRequestType",
+          "get_DomainLeaveServiceRequestType",
+          "get_IndividualizationServiceRequestType",
+          "get_LicenseAcquirerServiceRequestType",
+          "get_MeteringReportServiceRequestType",
+          "get_RevocationServiceRequestType",
+          "get_MediaProtectionSystemId",
+          "get_PlayReadySecurityVersion"
+        ]
+      },
+      {
+        "name": "IPlayReadySoapMessage",
+        "methods": [
+          "GetMessageBody",
+          "get_MessageHeaders",
+          "get_Uri"
+        ]
+      },
+      {
+        "name": "PlayReadyITADataFormat",
+        "methods": []
+      },
+      {
+        "name": "IPlayReadyITADataGenerator",
+        "methods": [
+          "GenerateData"
+        ]
+      },
+      {
+        "name": "PlayReadyITADataGenerator",
+        "methods": [
+          ".ctor",
+          "GenerateData"
+        ]
+      },
+      {
+        "name": "NDCertificateType",
+        "methods": []
+      },
+      {
+        "name": "NDCertificatePlatformID",
+        "methods": []
+      },
+      {
+        "name": "NDCertificateFeature",
+        "methods": []
+      },
+      {
+        "name": "NDProtocolType",
+        "methods": []
+      },
+      {
+        "name": "NDMediaStreamType",
+        "methods": []
+      },
+      {
+        "name": "NDContentIDType",
+        "methods": []
+      },
+      {
+        "name": "NDClosedCaptionFormat",
+        "methods": []
+      },
+      {
+        "name": "NDStartAsyncOptions",
+        "methods": []
+      },
+      {
+        "name": "INDDownloadEngine",
+        "methods": [
+          "Open",
+          "Pause",
+          "Resume",
+          "Close",
+          "Seek",
+          "get_CanSeek",
+          "get_BufferFullMinThresholdInSamples",
+          "get_BufferFullMaxThresholdInSamples",
+          "get_Notifier"
+        ]
+      },
+      {
+        "name": "NDDownloadEngineNotifier",
+        "methods": [
+          ".ctor",
+          "OnStreamOpened",
+          "OnPlayReadyObjectReceived",
+          "OnContentIDReceived",
+          "OnDataReceived",
+          "OnEndOfStream",
+          "OnNetworkError"
+        ]
+      },
+      {
+        "name": "INDDownloadEngineNotifier",
+        "methods": [
+          "OnStreamOpened",
+          "OnPlayReadyObjectReceived",
+          "OnContentIDReceived",
+          "OnDataReceived",
+          "OnEndOfStream",
+          "OnNetworkError"
+        ]
+      },
+      {
+        "name": "INDLicenseFetchDescriptor",
+        "methods": [
+          "get_ContentIDType",
+          "get_ContentID",
+          "get_LicenseFetchChallengeCustomData",
+          "put_LicenseFetchChallengeCustomData"
+        ]
+      },
+      {
+        "name": "INDCustomData",
+        "methods": [
+          "get_CustomDataTypeID",
+          "get_CustomData"
+        ]
+      },
+      {
+        "name": "INDStreamParser",
+        "methods": [
+          "ParseData",
+          "GetStreamInformation",
+          "BeginOfStream",
+          "EndOfStream",
+          "get_Notifier"
+        ]
+      },
+      {
+        "name": "NDStreamParserNotifier",
+        "methods": [
+          ".ctor",
+          "OnContentIDReceived",
+          "OnMediaStreamDescriptorCreated",
+          "OnSampleParsed",
+          "OnBeginSetupDecryptor"
+        ]
+      },
+      {
+        "name": "INDStreamParserNotifier",
+        "methods": [
+          "OnContentIDReceived",
+          "OnMediaStreamDescriptorCreated",
+          "OnSampleParsed",
+          "OnBeginSetupDecryptor"
+        ]
+      },
+      {
+        "name": "INDSendResult",
+        "methods": [
+          "get_Response"
+        ]
+      },
+      {
+        "name": "INDMessenger",
+        "methods": [
+          "SendRegistrationRequestAsync",
+          "SendProximityDetectionStartAsync",
+          "SendProximityDetectionResponseAsync",
+          "SendLicenseFetchRequestAsync"
+        ]
+      },
+      {
+        "name": "INDTCPMessengerFactory",
+        "methods": [
+          "CreateInstance"
+        ]
+      },
+      {
+        "name": "NDTCPMessenger",
+        "methods": [
+          ".ctor",
+          "SendRegistrationRequestAsync",
+          "SendProximityDetectionStartAsync",
+          "SendProximityDetectionResponseAsync",
+          "SendLicenseFetchRequestAsync"
+        ]
+      },
+      {
+        "name": "INDTransmitterProperties",
+        "methods": [
+          "get_CertificateType",
+          "get_PlatformIdentifier",
+          "get_SupportedFeatures",
+          "get_SecurityLevel",
+          "get_SecurityVersion",
+          "get_ExpirationDate",
+          "get_ClientID",
+          "get_ModelDigest",
+          "get_ModelManufacturerName",
+          "get_ModelName",
+          "get_ModelNumber"
+        ]
+      },
+      {
+        "name": "INDStartResult",
+        "methods": [
+          "get_MediaStreamSource"
+        ]
+      },
+      {
+        "name": "INDLicenseFetchResult",
+        "methods": [
+          "get_ResponseCustomData"
+        ]
+      },
+      {
+        "name": "INDLicenseFetchDescriptorFactory",
+        "methods": [
+          "CreateInstance"
+        ]
+      },
+      {
+        "name": "NDLicenseFetchDescriptor",
+        "methods": [
+          ".ctor",
+          "get_ContentIDType",
+          "get_ContentID",
+          "get_LicenseFetchChallengeCustomData",
+          "put_LicenseFetchChallengeCustomData"
+        ]
+      },
+      {
+        "name": "INDRegistrationCompletedEventArgs",
+        "methods": [
+          "get_ResponseCustomData",
+          "get_TransmitterProperties",
+          "get_TransmitterCertificateAccepted",
+          "put_TransmitterCertificateAccepted"
+        ]
+      },
+      {
+        "name": "INDCustomDataFactory",
+        "methods": [
+          "CreateInstance"
+        ]
+      },
+      {
+        "name": "NDCustomData",
+        "methods": [
+          ".ctor",
+          "get_CustomDataTypeID",
+          "get_CustomData"
+        ]
+      },
+      {
+        "name": "INDProximityDetectionCompletedEventArgs",
+        "methods": [
+          "get_ProximityDetectionRetryCount"
+        ]
+      },
+      {
+        "name": "INDLicenseFetchCompletedEventArgs",
+        "methods": [
+          "get_ResponseCustomData"
+        ]
+      },
+      {
+        "name": "INDClient",
+        "methods": [
+          "add_RegistrationCompleted",
+          "remove_RegistrationCompleted",
+          "add_ProximityDetectionCompleted",
+          "remove_ProximityDetectionCompleted",
+          "add_LicenseFetchCompleted",
+          "remove_LicenseFetchCompleted",
+          "add_ReRegistrationNeeded",
+          "remove_ReRegistrationNeeded",
+          "add_ClosedCaptionDataReceived",
+          "remove_ClosedCaptionDataReceived",
+          "StartAsync",
+          "LicenseFetchAsync",
+          "ReRegistrationAsync",
+          "Close"
+        ]
+      },
+      {
+        "name": "NDClient",
+        "methods": [
+          ".ctor",
+          "add_RegistrationCompleted",
+          "remove_RegistrationCompleted",
+          "add_ProximityDetectionCompleted",
+          "remove_ProximityDetectionCompleted",
+          "add_LicenseFetchCompleted",
+          "remove_LicenseFetchCompleted",
+          "add_ReRegistrationNeeded",
+          "remove_ReRegistrationNeeded",
+          "add_ClosedCaptionDataReceived",
+          "remove_ClosedCaptionDataReceived",
+          "StartAsync",
+          "LicenseFetchAsync",
+          "ReRegistrationAsync",
+          "Close"
+        ]
+      },
+      {
+        "name": "INDClosedCaptionDataReceivedEventArgs",
+        "methods": [
+          "get_ClosedCaptionDataFormat",
+          "get_PresentationTimestamp",
+          "get_ClosedCaptionData"
+        ]
+      },
+      {
+        "name": "INDClientFactory",
+        "methods": [
+          "CreateInstance"
+        ]
+      },
+      {
+        "name": "INDStorageFileHelper",
+        "methods": [
+          "GetFileURLs"
+        ]
+      },
+      {
+        "name": "NDStorageFileHelper",
+        "methods": [
+          ".ctor",
+          "GetFileURLs"
+        ]
+      }
+    ]
+  },
+  "preflight_exit": 2,
+  "visual_studio": [
+    {
+      "name": "Visual Studio Enterprise 2022",
+      "version": "17.14.37906.3"
+    }
+  ]
+}

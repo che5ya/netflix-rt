@@ -11,8 +11,7 @@ using Windows.UI.Xaml.Navigation;
 
 namespace NetflixRT.Poc.Sample
 {
-    // SOURCE-ONLY: integrate into an installed Windows 8.1 Blank App template.
-    // WinRT compilation and physical execution remain NOT_RUN.
+    // Windows 8.1 Store App. Build and physical-device evidence are recorded separately.
     public sealed partial class MainPage : Page
     {
         private readonly PlaybackSession session = new PlaybackSession();

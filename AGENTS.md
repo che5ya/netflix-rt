@@ -25,4 +25,4 @@
 - Use PASS, FAIL, BLOCKED or NOT_RUN for each check. A host simulation never establishes device playback or DRM success.
 - If the legacy SDK is unavailable, record BLOCKED and provide Windows-side steps; do not fabricate a project or SDK calls.
 - Record exact reference SHAs, commands, results, blockers and next gates. Run `bash scripts/test-host.sh` for host logic changes.
-- No Windows app solution/project is checked in until the installed legacy SDK and its project template are inspected.
+- No Windows app solution/project is checked in until the installed legacy SDK targets and a matching official Windows 8.1 project structure are inspected. Record the installation evidence and reference revision.
