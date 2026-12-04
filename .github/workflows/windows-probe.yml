@@ -1,0 +1,39 @@
+name: Windows 8.1 build prerequisites (no APPX)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-probe.yml'
+      - 'scripts/Probe-HostedWindows.ps1'
+      - 'scripts/Test-LegacyPrerequisites.ps1'
+permissions:
+  contents: read
+concurrency:
+  group: windows-legacy-probe
+  cancel-in-progress: true
+jobs:
+  prerequisites:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect tools and official PlayReady package
+        shell: pwsh
+        run: ./scripts/Probe-HostedWindows.ps1
+      - name: Retain diagnostic report only (no SDK binaries)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-prerequisites-${{ github.run_id }}
+          path: artifacts/windows-probe/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Enforce actual readiness
+        shell: pwsh
+        run: |
+          $report = Get-Content artifacts/windows-probe/report.json -Raw | ConvertFrom-Json
+          if ($report.build_readiness -ne 'BASE_TOOLS_PRESENT') {
+            Write-Error 'BLOCKED: legacy Windows build tools are missing. This run did not build an APPX.'
+            exit 2
+          }
