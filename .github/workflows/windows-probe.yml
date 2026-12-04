@@ -21,6 +21,9 @@ jobs:
       - name: Inspect tools and official PlayReady package
         shell: pwsh
         run: ./scripts/Probe-HostedWindows.ps1
+      - name: Read the SDK license as plain text
+        shell: powershell
+        run: ./scripts/Read-SdkLicense.ps1
       - name: Retain diagnostic report only (no SDK binaries)
         if: always()
         uses: actions/upload-artifact@v4

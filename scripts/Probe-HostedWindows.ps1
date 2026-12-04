@@ -135,6 +135,8 @@ try {
     # Do not print arbitrary exception messages, headers, response bodies or environment values.
 } finally {
     $report | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $out 'report.json') -Encoding utf8
+    # Raw RTF stays in the artifact; a separate step emits readable license text.
+    $report.sdk.Remove('license_rtf')
     # Keep a small, credential-free result visible through the Checks API as well.
     $json = $report | ConvertTo-Json -Depth 8 -Compress
     # GitHub truncates long annotation messages; keep each part below that limit.
