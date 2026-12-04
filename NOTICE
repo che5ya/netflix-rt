@@ -1,0 +1,19 @@
+NetflixRT is an unofficial experimental project, not affiliated with Netflix.
+Netflix and Microsoft product names belong to their respective owners.
+
+No CastagnaIT/fork implementation, SDK binary, signing key or media asset is
+redistributed in this repository. Public sources were inspected for architecture,
+API availability and license research. Exact revisions and files are recorded in
+docs/UPSTREAM_ANALYSIS.md and docs/research/upstream-lock.json.
+
+Microsoft's archived Windows 8.1 XAML media playback samples were consulted for
+historical API usage. The PoC source is newly written; no sample assets or complete
+sample implementation are included. Retrieve any test media separately under its
+original terms, and review the license before copying sample code.
+
+The user-provided handoff is retained in docs/HANDOFF.md as project input.
+
+A project-wide open-source license has not been selected. MIT was a proposal in
+the handoff, not a confirmed licensing decision. No upstream MIT license grants
+rights over this entire project. Resolve first-party licensing, per-file third-party
+attribution and SDK redistribution terms before public distribution.

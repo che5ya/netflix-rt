@@ -1,0 +1,26 @@
+<Page x:Class="NetflixRT.Poc.Sample.MainPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="#151515">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Text="NetflixRT · Windows RT 8.1 미디어 진단"
+                   FontSize="26" Foreground="White" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,16,0,16">
+            <Button x:Name="OpenButton" Content="공식 비보호 MP4 선택" Click="OpenClear_Click" />
+            <Button Content="중지 / 취소" Click="Stop_Click" Margin="12,0,0,0" />
+            <Button Content="PlayReady 준비 상태" Click="Protected_Click" Margin="12,0,0,0" />
+        </StackPanel>
+        <Grid x:Name="PlayerHost" Grid.Row="2" />
+        <StackPanel Grid.Row="3" Margin="0,16,0,0">
+            <TextBlock x:Name="StatusText" Foreground="White" TextWrapping="Wrap"
+                       Text="공식 테스트 파일을 선택하세요. 실제 화면·음성 확인은 별도 기록합니다." />
+            <TextBlock Foreground="#BBBBBB" TextWrapping="Wrap"
+                       Text="PlayReady SDK 연결 전 스켈레톤 · Netflix 서비스 미구현 · 재생 성공 자동 판정 없음" />
+        </StackPanel>
+    </Grid>
+</Page>

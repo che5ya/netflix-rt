@@ -1,0 +1,1345 @@
+{
+  "schema_version": 1,
+  "observed_date_kst": "2026-12-04",
+  "references": [
+    {
+      "repository": "CastagnaIT/plugin.video.netflix",
+      "branch_observed": "master",
+      "commit": "7accc24cfbf2bf798c037996119e08e6334d64cb",
+      "addon_version": "1.23.5+matrix.1",
+      "dependencies": [
+        {
+          "addon": "xbmc.python",
+          "version": "3.0.0"
+        },
+        {
+          "addon": "script.module.addon.signals",
+          "version": "0.0.6+matrix.1"
+        },
+        {
+          "addon": "script.module.inputstreamhelper",
+          "version": "0.5.0+matrix.1"
+        },
+        {
+          "addon": "script.module.pycryptodome",
+          "version": "3.4.3"
+        },
+        {
+          "addon": "script.module.requests"
+        },
+        {
+          "addon": "script.module.myconnpy",
+          "version": "8.0.18+matrix.1"
+        }
+      ],
+      "license_files": [
+        "LICENSE.md",
+        "LICENSES/GPL-3.0-only.md",
+        "LICENSES/MIT.md"
+      ],
+      "reviewed_files": [
+        {
+          "path": "resources/lib/services/nfsession/session/access.py",
+          "sha256": "2a304bf6cf65ae08c887263609916a4c8e6d07ac8094abbe803e8686d98a2728",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "http.cookiejar",
+            "re",
+            "requests",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.database",
+            "resources.lib.globals",
+            "resources.lib.kodi.ui",
+            "resources.lib.services.nfsession.session.cookie",
+            "resources.lib.services.nfsession.session.http_requests",
+            "resources.lib.utils.cookies",
+            "resources.lib.utils.logging",
+            "resources.lib.utils.website",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/cookie.py",
+          "sha256": "a727b3f2696447e315053ca2c9fbd9ae1fde12e1a28bbe52f29409397136b3c0",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "resources.lib.common.exceptions",
+            "resources.lib.services.nfsession.session.base",
+            "resources.lib.utils.cookies",
+            "resources.lib.utils.logging",
+            "time",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/http_requests.py",
+          "sha256": "ba2d37023721e4fc7649c1d5a95b54570733556473a98dc7cf9e81530b31477c",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "json",
+            "requests.exceptions",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.kodi",
+            "resources.lib.services.nfsession.session.base",
+            "resources.lib.services.nfsession.session.endpoints",
+            "resources.lib.utils",
+            "resources.lib.utils.logging",
+            "resources.lib.utils.website",
+            "time",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/path_requests.py",
+          "sha256": "3761af7dc15519f83d4ce28567b5bffec6e25cf0dd010edaa0462829500c25c2",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "copy",
+            "json",
+            "resources.lib.common",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.session.access",
+            "resources.lib.utils.api_paths",
+            "resources.lib.utils.logging"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_requests.py",
+          "sha256": "0deea77c636cccaf468c8b29e4aed12c773a6792f9bf9939839c1089d4e6bff3",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "json",
+            "requests.exceptions",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl.msl_request_builder",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "time",
+            "traceback",
+            "zlib"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_request_builder.py",
+          "sha256": "460e1bb108335df4f43dc046d91367974adb5d13054bb94d59d5fbbccfeb62a5",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".android_crypto",
+            ".default_crypto",
+            "base64",
+            "json",
+            "random",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.logging",
+            "time",
+            "typing"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/default_crypto.py",
+          "sha256": "c4d6552005c266ef388830371e01062a8e70d47f63ed8d360b2130b4f8e42efd",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".base_crypto",
+            "Crypto.Cipher",
+            "Crypto.Hash",
+            "Crypto.PublicKey",
+            "Crypto.Util",
+            "Cryptodome.Cipher",
+            "Cryptodome.Hash",
+            "Cryptodome.PublicKey",
+            "Cryptodome.Util",
+            "base64",
+            "json",
+            "resources.lib.common.exceptions",
+            "resources.lib.utils.logging",
+            "secrets"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/profiles.py",
+          "sha256": "89f8fc9cfa82b22ed7126d11083ef3cdce2d7308d07a8bfdcf15b298dfb95709",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "resources.lib.common",
+            "resources.lib.globals"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_handler.py",
+          "sha256": "59a34f7f9bb2d0e04707e6a60ed53e94111c0b787d361724a8db3c2579a05c08",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".converter",
+            ".events_handler",
+            ".msl_requests",
+            ".msl_utils",
+            ".profiles",
+            "base64",
+            "json",
+            "pprint",
+            "resources.lib.common",
+            "resources.lib.common.cache_utils",
+            "resources.lib.common.exceptions",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "time",
+            "typing",
+            "xbmcaddon"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/converter.py",
+          "sha256": "cc08223f7e66ff5e72e4336360f22a9f1441af253e042f313a7260da5fae724a",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "resources.lib.common",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "uuid",
+            "xml.etree.ElementTree"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/events_handler.py",
+          "sha256": "43241e7bd80410ed5f062728c437a3bf000c733cc1ef1e519d26534dc1ccc9be",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "queue",
+            "random",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl",
+            "resources.lib.services.nfsession.msl.msl_request_builder",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "threading",
+            "time",
+            "traceback",
+            "typing",
+            "xbmc"
+          ]
+        },
+        {
+          "path": "resources/lib/services/http_server.py",
+          "sha256": "f90ba9f413edfee9f117bf006d6fcfd0ebf12f717d293094694d445d65d0973a",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "http.server",
+            "json",
+            "pickle",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.nfsession",
+            "resources.lib.utils.logging",
+            "socketserver",
+            "traceback",
+            "urllib.parse"
+          ]
+        },
+        {
+          "path": "resources/lib/navigation/player.py",
+          "sha256": "5a6203321959d414ade6632e3fc00840a13956874f34781d57f1b43cd7b97a32",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "inputstreamhelper",
+            "json",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.common.kodi_wrappers",
+            "resources.lib.globals",
+            "resources.lib.kodi.infolabels",
+            "resources.lib.kodi.ui",
+            "resources.lib.navigation.directory_utils",
+            "resources.lib.utils.logging",
+            "traceback",
+            "xbmcgui",
+            "xbmcplugin"
+          ]
+        },
+        {
+          "path": "resources/lib/globals.py",
+          "sha256": "af7563847943ee0fb9ab9cdb4442093e7ec1af0b231fdc46976da7ff38251591",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "collections",
+            "os",
+            "re",
+            "resources.lib.common.cache",
+            "resources.lib.common.exceptions",
+            "resources.lib.common.kodi_ops",
+            "resources.lib.database.db_local",
+            "resources.lib.database.db_shared",
+            "resources.lib.database.db_utils",
+            "resources.lib.kodi.ui",
+            "resources.lib.services.cache_management",
+            "resources.lib.services.settings_monitor",
+            "resources.lib.utils.logging",
+            "urllib.parse",
+            "xbmcaddon",
+            "xbmcgui"
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "lekma/plugin.video.netflix",
+      "branch_observed": "master",
+      "commit": "3c5767d364c4f7f2e00850e2f4411f7aafa432c9",
+      "addon_version": "2.0.6",
+      "dependencies": [
+        {
+          "addon": "xbmc.python",
+          "version": "3.0.0"
+        },
+        {
+          "addon": "script.module.addon.signals",
+          "version": "0.0.6+matrix.1"
+        },
+        {
+          "addon": "script.module.inputstreamhelper",
+          "version": "0.5.0+matrix.1"
+        },
+        {
+          "addon": "script.module.pycryptodome",
+          "version": "3.4.3"
+        },
+        {
+          "addon": "script.module.requests"
+        },
+        {
+          "addon": "script.module.myconnpy",
+          "version": "8.0.18+matrix.1"
+        }
+      ],
+      "license_files": [
+        "LICENSE.md",
+        "LICENSES/GPL-3.0-only.md",
+        "LICENSES/MIT.md"
+      ],
+      "reviewed_files": [
+        {
+          "path": "resources/lib/services/nfsession/session/access.py",
+          "sha256": "6c56a60c683a08b8ad44199e2491f9717a86983d0c85fbecc3a55fbf224e33c5",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "http.cookiejar",
+            "json",
+            "re",
+            "requests",
+            "requests.adapters",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.database",
+            "resources.lib.globals",
+            "resources.lib.kodi.ui",
+            "resources.lib.services.nfsession.session.cookie",
+            "resources.lib.services.nfsession.session.endpoints",
+            "resources.lib.services.nfsession.session.http_requests",
+            "resources.lib.utils.cookies",
+            "resources.lib.utils.logging",
+            "resources.lib.utils.website",
+            "ssl",
+            "time",
+            "traceback",
+            "urllib.parse",
+            "urllib3.poolmanager",
+            "uuid"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/cookie.py",
+          "sha256": "a727b3f2696447e315053ca2c9fbd9ae1fde12e1a28bbe52f29409397136b3c0",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "resources.lib.common.exceptions",
+            "resources.lib.services.nfsession.session.base",
+            "resources.lib.utils.cookies",
+            "resources.lib.utils.logging",
+            "time",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/http_requests.py",
+          "sha256": "814a898f0fa66da3c6ba2efe0b405be3e0cd1e32feec6754e65d5abda37acc25",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "json",
+            "requests.exceptions",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.kodi",
+            "resources.lib.services.nfsession.session.base",
+            "resources.lib.services.nfsession.session.endpoints",
+            "resources.lib.utils",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "resources.lib.utils.website",
+            "time",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/path_requests.py",
+          "sha256": "3761af7dc15519f83d4ce28567b5bffec6e25cf0dd010edaa0462829500c25c2",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "copy",
+            "json",
+            "resources.lib.common",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.session.access",
+            "resources.lib.utils.api_paths",
+            "resources.lib.utils.logging"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_requests.py",
+          "sha256": "0deea77c636cccaf468c8b29e4aed12c773a6792f9bf9939839c1089d4e6bff3",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "json",
+            "requests.exceptions",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl.msl_request_builder",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "time",
+            "traceback",
+            "zlib"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_request_builder.py",
+          "sha256": "460e1bb108335df4f43dc046d91367974adb5d13054bb94d59d5fbbccfeb62a5",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".android_crypto",
+            ".default_crypto",
+            "base64",
+            "json",
+            "random",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.logging",
+            "time",
+            "typing"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/default_crypto.py",
+          "sha256": "c4d6552005c266ef388830371e01062a8e70d47f63ed8d360b2130b4f8e42efd",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".base_crypto",
+            "Crypto.Cipher",
+            "Crypto.Hash",
+            "Crypto.PublicKey",
+            "Crypto.Util",
+            "Cryptodome.Cipher",
+            "Cryptodome.Hash",
+            "Cryptodome.PublicKey",
+            "Cryptodome.Util",
+            "base64",
+            "json",
+            "resources.lib.common.exceptions",
+            "resources.lib.utils.logging",
+            "secrets"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/profiles.py",
+          "sha256": "5b2e9153cdd88d787dc77c21e0ce6c38698039a9b3afa5353276f63e6c6a5982",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "resources.lib.common",
+            "resources.lib.globals"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_handler.py",
+          "sha256": "59a34f7f9bb2d0e04707e6a60ed53e94111c0b787d361724a8db3c2579a05c08",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".converter",
+            ".events_handler",
+            ".msl_requests",
+            ".msl_utils",
+            ".profiles",
+            "base64",
+            "json",
+            "pprint",
+            "resources.lib.common",
+            "resources.lib.common.cache_utils",
+            "resources.lib.common.exceptions",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "time",
+            "typing",
+            "xbmcaddon"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/converter.py",
+          "sha256": "cc08223f7e66ff5e72e4336360f22a9f1441af253e042f313a7260da5fae724a",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "resources.lib.common",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "uuid",
+            "xml.etree.ElementTree"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/events_handler.py",
+          "sha256": "0e7cd74b9f379c7a65d0e52b8a14446a391e5c73414f1abfe0aabe74039650d2",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "queue",
+            "random",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl",
+            "resources.lib.services.nfsession.msl.msl_request_builder",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "threading",
+            "time",
+            "traceback",
+            "typing",
+            "xbmc"
+          ]
+        },
+        {
+          "path": "resources/lib/services/http_server.py",
+          "sha256": "70dd2cc1af4e82ebcbb1d67f6fe84aebb644ad7602c4a66de7cce7cdfc5e056a",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "http.server",
+            "json",
+            "pickle",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.nfsession",
+            "resources.lib.utils.logging",
+            "socketserver",
+            "traceback",
+            "urllib.parse"
+          ]
+        },
+        {
+          "path": "resources/lib/navigation/player.py",
+          "sha256": "5a6203321959d414ade6632e3fc00840a13956874f34781d57f1b43cd7b97a32",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "inputstreamhelper",
+            "json",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.common.kodi_wrappers",
+            "resources.lib.globals",
+            "resources.lib.kodi.infolabels",
+            "resources.lib.kodi.ui",
+            "resources.lib.navigation.directory_utils",
+            "resources.lib.utils.logging",
+            "traceback",
+            "xbmcgui",
+            "xbmcplugin"
+          ]
+        },
+        {
+          "path": "resources/lib/globals.py",
+          "sha256": "0f9d553dae38f242b2a4eb3b07d5289a857e1646c9283b04dd7252fecb20fba1",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "collections",
+            "os",
+            "re",
+            "resources.lib.common.cache",
+            "resources.lib.common.exceptions",
+            "resources.lib.common.kodi_ops",
+            "resources.lib.database.db_local",
+            "resources.lib.database.db_shared",
+            "resources.lib.database.db_utils",
+            "resources.lib.kodi.ui",
+            "resources.lib.services.cache_management",
+            "resources.lib.services.settings_monitor",
+            "resources.lib.utils.logging",
+            "urllib.parse",
+            "xbmcaddon",
+            "xbmcgui"
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "atrHusK/plugin.video.netflix",
+      "branch_observed": "master",
+      "commit": "bf91b55089b06bd892eb6cd1457b3a87341fb5bf",
+      "addon_version": "2.0.7+atrHusK",
+      "dependencies": [
+        {
+          "addon": "xbmc.python",
+          "version": "3.0.0"
+        },
+        {
+          "addon": "script.module.addon.signals",
+          "version": "0.0.6+matrix.1"
+        },
+        {
+          "addon": "script.module.inputstreamhelper",
+          "version": "0.5.0+matrix.1"
+        },
+        {
+          "addon": "script.module.pycryptodome",
+          "version": "3.4.3"
+        },
+        {
+          "addon": "script.module.requests"
+        },
+        {
+          "addon": "script.module.myconnpy",
+          "version": "8.0.18+matrix.1"
+        }
+      ],
+      "license_files": [
+        "LICENSE.md",
+        "LICENSES/GPL-3.0-only.md",
+        "LICENSES/MIT.md"
+      ],
+      "reviewed_files": [
+        {
+          "path": "resources/lib/services/nfsession/session/access.py",
+          "sha256": "982a0f9c6f0c231a1e1924a7b4952358d5b4f30c38d685389288c1967eba6734",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "http.cookiejar",
+            "json",
+            "re",
+            "requests",
+            "requests.adapters",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.database",
+            "resources.lib.globals",
+            "resources.lib.kodi.ui",
+            "resources.lib.services.nfsession.session.cookie",
+            "resources.lib.services.nfsession.session.endpoints",
+            "resources.lib.services.nfsession.session.http_requests",
+            "resources.lib.utils.cookies",
+            "resources.lib.utils.logging",
+            "resources.lib.utils.website",
+            "ssl",
+            "time",
+            "traceback",
+            "typing",
+            "urllib.parse",
+            "urllib3.poolmanager",
+            "uuid"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/cookie.py",
+          "sha256": "a727b3f2696447e315053ca2c9fbd9ae1fde12e1a28bbe52f29409397136b3c0",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "resources.lib.common.exceptions",
+            "resources.lib.services.nfsession.session.base",
+            "resources.lib.utils.cookies",
+            "resources.lib.utils.logging",
+            "time",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/http_requests.py",
+          "sha256": "0b27b73114093a663701c32f57a148b55000005468f88c4c04aa68b22214511f",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "json",
+            "requests.exceptions",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.kodi",
+            "resources.lib.services.nfsession.session.base",
+            "resources.lib.services.nfsession.session.endpoints",
+            "resources.lib.utils",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "resources.lib.utils.website",
+            "time",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/path_requests.py",
+          "sha256": "3761af7dc15519f83d4ce28567b5bffec6e25cf0dd010edaa0462829500c25c2",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "copy",
+            "json",
+            "resources.lib.common",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.session.access",
+            "resources.lib.utils.api_paths",
+            "resources.lib.utils.logging"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_requests.py",
+          "sha256": "0deea77c636cccaf468c8b29e4aed12c773a6792f9bf9939839c1089d4e6bff3",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "json",
+            "requests.exceptions",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl.msl_request_builder",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "time",
+            "traceback",
+            "zlib"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_request_builder.py",
+          "sha256": "460e1bb108335df4f43dc046d91367974adb5d13054bb94d59d5fbbccfeb62a5",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".android_crypto",
+            ".default_crypto",
+            "base64",
+            "json",
+            "random",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.logging",
+            "time",
+            "typing"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/default_crypto.py",
+          "sha256": "c4d6552005c266ef388830371e01062a8e70d47f63ed8d360b2130b4f8e42efd",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".base_crypto",
+            "Crypto.Cipher",
+            "Crypto.Hash",
+            "Crypto.PublicKey",
+            "Crypto.Util",
+            "Cryptodome.Cipher",
+            "Cryptodome.Hash",
+            "Cryptodome.PublicKey",
+            "Cryptodome.Util",
+            "base64",
+            "json",
+            "resources.lib.common.exceptions",
+            "resources.lib.utils.logging",
+            "secrets"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/profiles.py",
+          "sha256": "bb999da9139b2bf16f188dfd14b2370d65beb7ac8bfda00216bb5c96637c3d71",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "resources.lib.common",
+            "resources.lib.globals"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_handler.py",
+          "sha256": "59a34f7f9bb2d0e04707e6a60ed53e94111c0b787d361724a8db3c2579a05c08",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".converter",
+            ".events_handler",
+            ".msl_requests",
+            ".msl_utils",
+            ".profiles",
+            "base64",
+            "json",
+            "pprint",
+            "resources.lib.common",
+            "resources.lib.common.cache_utils",
+            "resources.lib.common.exceptions",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "time",
+            "typing",
+            "xbmcaddon"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/converter.py",
+          "sha256": "cc08223f7e66ff5e72e4336360f22a9f1441af253e042f313a7260da5fae724a",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "resources.lib.common",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "uuid",
+            "xml.etree.ElementTree"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/events_handler.py",
+          "sha256": "0e7cd74b9f379c7a65d0e52b8a14446a391e5c73414f1abfe0aabe74039650d2",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "queue",
+            "random",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl",
+            "resources.lib.services.nfsession.msl.msl_request_builder",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "threading",
+            "time",
+            "traceback",
+            "typing",
+            "xbmc"
+          ]
+        },
+        {
+          "path": "resources/lib/services/http_server.py",
+          "sha256": "70dd2cc1af4e82ebcbb1d67f6fe84aebb644ad7602c4a66de7cce7cdfc5e056a",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "http.server",
+            "json",
+            "pickle",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.nfsession",
+            "resources.lib.utils.logging",
+            "socketserver",
+            "traceback",
+            "urllib.parse"
+          ]
+        },
+        {
+          "path": "resources/lib/navigation/player.py",
+          "sha256": "5a6203321959d414ade6632e3fc00840a13956874f34781d57f1b43cd7b97a32",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "inputstreamhelper",
+            "json",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.common.kodi_wrappers",
+            "resources.lib.globals",
+            "resources.lib.kodi.infolabels",
+            "resources.lib.kodi.ui",
+            "resources.lib.navigation.directory_utils",
+            "resources.lib.utils.logging",
+            "traceback",
+            "xbmcgui",
+            "xbmcplugin"
+          ]
+        },
+        {
+          "path": "resources/lib/globals.py",
+          "sha256": "0f9d553dae38f242b2a4eb3b07d5289a857e1646c9283b04dd7252fecb20fba1",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "collections",
+            "os",
+            "re",
+            "resources.lib.common.cache",
+            "resources.lib.common.exceptions",
+            "resources.lib.common.kodi_ops",
+            "resources.lib.database.db_local",
+            "resources.lib.database.db_shared",
+            "resources.lib.database.db_utils",
+            "resources.lib.kodi.ui",
+            "resources.lib.services.cache_management",
+            "resources.lib.services.settings_monitor",
+            "resources.lib.utils.logging",
+            "urllib.parse",
+            "xbmcaddon",
+            "xbmcgui"
+          ]
+        }
+      ]
+    },
+    {
+      "repository": "SchapplM/plugin.video.netflix",
+      "branch_observed": "htpc-fixes",
+      "commit": "57b3d7abf8e4e7e9359408a8412f99ac5b10a81f",
+      "addon_version": "1.23.5+matrix.1",
+      "dependencies": [
+        {
+          "addon": "xbmc.python",
+          "version": "3.0.0"
+        },
+        {
+          "addon": "script.module.addon.signals",
+          "version": "0.0.6+matrix.1"
+        },
+        {
+          "addon": "script.module.inputstreamhelper",
+          "version": "0.5.0+matrix.1"
+        },
+        {
+          "addon": "script.module.pycryptodome",
+          "version": "3.4.3"
+        },
+        {
+          "addon": "script.module.requests"
+        },
+        {
+          "addon": "script.module.myconnpy",
+          "version": "8.0.18+matrix.1"
+        }
+      ],
+      "license_files": [
+        "LICENSE.md",
+        "LICENSES/GPL-3.0-only.md",
+        "LICENSES/MIT.md"
+      ],
+      "reviewed_files": [
+        {
+          "path": "resources/lib/services/nfsession/session/access.py",
+          "sha256": "2d8aff179090d36d46c5007cf32e6655e1c6e19e32c3365fab198f9f6b947c73",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "http.cookiejar",
+            "re",
+            "requests",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.database",
+            "resources.lib.globals",
+            "resources.lib.kodi.ui",
+            "resources.lib.services.nfsession.session.cookie",
+            "resources.lib.services.nfsession.session.http_requests",
+            "resources.lib.utils.cookies",
+            "resources.lib.utils.logging",
+            "resources.lib.utils.website",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/cookie.py",
+          "sha256": "a727b3f2696447e315053ca2c9fbd9ae1fde12e1a28bbe52f29409397136b3c0",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "resources.lib.common.exceptions",
+            "resources.lib.services.nfsession.session.base",
+            "resources.lib.utils.cookies",
+            "resources.lib.utils.logging",
+            "time",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/http_requests.py",
+          "sha256": "ba2d37023721e4fc7649c1d5a95b54570733556473a98dc7cf9e81530b31477c",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "json",
+            "requests.exceptions",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.kodi",
+            "resources.lib.services.nfsession.session.base",
+            "resources.lib.services.nfsession.session.endpoints",
+            "resources.lib.utils",
+            "resources.lib.utils.logging",
+            "resources.lib.utils.website",
+            "time",
+            "traceback"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/session/path_requests.py",
+          "sha256": "3761af7dc15519f83d4ce28567b5bffec6e25cf0dd010edaa0462829500c25c2",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "copy",
+            "json",
+            "resources.lib.common",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.session.access",
+            "resources.lib.utils.api_paths",
+            "resources.lib.utils.logging"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_requests.py",
+          "sha256": "0deea77c636cccaf468c8b29e4aed12c773a6792f9bf9939839c1089d4e6bff3",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "json",
+            "requests.exceptions",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl.msl_request_builder",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "time",
+            "traceback",
+            "zlib"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_request_builder.py",
+          "sha256": "460e1bb108335df4f43dc046d91367974adb5d13054bb94d59d5fbbccfeb62a5",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".android_crypto",
+            ".default_crypto",
+            "base64",
+            "json",
+            "random",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.logging",
+            "time",
+            "typing"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/default_crypto.py",
+          "sha256": "c4d6552005c266ef388830371e01062a8e70d47f63ed8d360b2130b4f8e42efd",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".base_crypto",
+            "Crypto.Cipher",
+            "Crypto.Hash",
+            "Crypto.PublicKey",
+            "Crypto.Util",
+            "Cryptodome.Cipher",
+            "Cryptodome.Hash",
+            "Cryptodome.PublicKey",
+            "Cryptodome.Util",
+            "base64",
+            "json",
+            "resources.lib.common.exceptions",
+            "resources.lib.utils.logging",
+            "secrets"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/profiles.py",
+          "sha256": "bf9b418a8735f65f94539a27b6cc01b7dd387a2ce6b80b2202eaa2841ccdedfc",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "resources.lib.common",
+            "resources.lib.globals"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/msl_handler.py",
+          "sha256": "59a34f7f9bb2d0e04707e6a60ed53e94111c0b787d361724a8db3c2579a05c08",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            ".converter",
+            ".events_handler",
+            ".msl_requests",
+            ".msl_utils",
+            ".profiles",
+            "base64",
+            "json",
+            "pprint",
+            "resources.lib.common",
+            "resources.lib.common.cache_utils",
+            "resources.lib.common.exceptions",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "time",
+            "typing",
+            "xbmcaddon"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/converter.py",
+          "sha256": "cc08223f7e66ff5e72e4336360f22a9f1441af253e042f313a7260da5fae724a",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "resources.lib.common",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "uuid",
+            "xml.etree.ElementTree"
+          ]
+        },
+        {
+          "path": "resources/lib/services/nfsession/msl/events_handler.py",
+          "sha256": "43241e7bd80410ed5f062728c437a3bf000c733cc1ef1e519d26534dc1ccc9be",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "queue",
+            "random",
+            "resources.lib.database.db_utils",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.msl",
+            "resources.lib.services.nfsession.msl.msl_request_builder",
+            "resources.lib.services.nfsession.msl.msl_utils",
+            "resources.lib.services.nfsession.nfsession_ops",
+            "resources.lib.utils.esn",
+            "resources.lib.utils.logging",
+            "threading",
+            "time",
+            "traceback",
+            "typing",
+            "xbmc"
+          ]
+        },
+        {
+          "path": "resources/lib/services/http_server.py",
+          "sha256": "f90ba9f413edfee9f117bf006d6fcfd0ebf12f717d293094694d445d65d0973a",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "http.server",
+            "json",
+            "pickle",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.globals",
+            "resources.lib.services.nfsession.nfsession",
+            "resources.lib.utils.logging",
+            "socketserver",
+            "traceback",
+            "urllib.parse"
+          ]
+        },
+        {
+          "path": "resources/lib/navigation/player.py",
+          "sha256": "5a6203321959d414ade6632e3fc00840a13956874f34781d57f1b43cd7b97a32",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "base64",
+            "inputstreamhelper",
+            "json",
+            "resources.lib.common",
+            "resources.lib.common.exceptions",
+            "resources.lib.common.kodi_wrappers",
+            "resources.lib.globals",
+            "resources.lib.kodi.infolabels",
+            "resources.lib.kodi.ui",
+            "resources.lib.navigation.directory_utils",
+            "resources.lib.utils.logging",
+            "traceback",
+            "xbmcgui",
+            "xbmcplugin"
+          ]
+        },
+        {
+          "path": "resources/lib/globals.py",
+          "sha256": "af7563847943ee0fb9ab9cdb4442093e7ec1af0b231fdc46976da7ff38251591",
+          "spdx": [
+            "MIT"
+          ],
+          "imports": [
+            "collections",
+            "os",
+            "re",
+            "resources.lib.common.cache",
+            "resources.lib.common.exceptions",
+            "resources.lib.common.kodi_ops",
+            "resources.lib.database.db_local",
+            "resources.lib.database.db_shared",
+            "resources.lib.database.db_utils",
+            "resources.lib.kodi.ui",
+            "resources.lib.services.cache_management",
+            "resources.lib.services.settings_monitor",
+            "resources.lib.utils.logging",
+            "urllib.parse",
+            "xbmcaddon",
+            "xbmcgui"
+          ]
+        }
+      ]
+    }
+  ]
+}

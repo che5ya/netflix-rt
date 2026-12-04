@@ -1,0 +1,19 @@
+name: Host logic (not ARM or DRM)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['samples/**', 'tests/**', 'scripts/test-host.sh', 'global.json', 'NuGet.Config', '.github/workflows/host.yml']
+  pull_request:
+    paths: ['samples/**', 'tests/**', 'scripts/test-host.sh', 'global.json', 'NuGet.Config', '.github/workflows/host.yml']
+permissions:
+  contents: read
+jobs:
+  host-logic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.428'
+      - run: bash scripts/test-host.sh
