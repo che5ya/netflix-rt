@@ -84,6 +84,10 @@ try {
     if ($vsixManifest) {
         $report.sdk.vsix_manifest_xml = Get-Content -LiteralPath $vsixManifest.FullName -Raw
     }
+    $license = $files | Where-Object { $_.Name -eq 'EULA.rtf' } | Select-Object -First 1
+    if ($license -and $license.Length -lt 100000) {
+        $report.sdk.license_rtf = Get-Content -LiteralPath $license.FullName -Raw
+    }
     # Read WinMD as PE metadata; do not load or execute the SDK's native code.
     $winmd = $files | Where-Object { $_.Extension -eq '.winmd' } | Select-Object -First 1
     if ($winmd) {
