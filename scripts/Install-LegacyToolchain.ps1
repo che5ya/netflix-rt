@@ -2,6 +2,8 @@
 [CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
+# Inspect native exit codes ourselves, including a transient curl failure.
+$PSNativeCommandUseErrorActionPreference = $false
 $out = Join-Path $PSScriptRoot '..\artifacts\toolchain'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $work = Join-Path $env:RUNNER_TEMP ('netflixrt-vs2013-' + [Guid]::NewGuid().ToString('N'))
@@ -23,8 +25,16 @@ try {
     if ($drive.Free -lt 15GB) { throw 'Insufficient free disk for legacy media and installation.' }
 
     $report.stage = 'download-official-iso'
-    & curl.exe --fail --location --retry 2 --connect-timeout 20 --max-time 600 --proto '=https' --proto-redir '=https' --output $iso $report.media_source
-    if ($LASTEXITCODE -ne 0) { throw 'Official media download failed.' }
+    $downloadLog = Join-Path $work 'download.log'
+    $downloadMetrics = & curl.exe --silent --show-error --stderr $downloadLog --fail --location --retry 2 --retry-all-errors --retry-max-time 900 --connect-timeout 20 --max-time 600 --proto '=https' --proto-redir '=https' --write-out '%{http_code} %{size_download}' --output $iso $report.media_source
+    $report.download_exit = $LASTEXITCODE
+    $report.download_metrics = [string]$downloadMetrics
+    if (Test-Path $downloadLog) {
+        $report.download_diagnostics = @(Get-Content $downloadLog | Select-Object -Last 10 | ForEach-Object {
+            $_ -replace 'https?://\S+', '[URL omitted]' -replace '[A-Za-z]:\\[^\s,;]+', '[path omitted]'
+        })
+    }
+    if ($report.download_exit -ne 0) { throw 'Official media download failed.' }
     $report.stage = 'verify-media'
     $report.bytes = (Get-Item -LiteralPath $iso).Length
     $report.actual_sha256 = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash.ToLowerInvariant()
