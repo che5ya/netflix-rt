@@ -1,0 +1,33 @@
+name: Install and verify legacy Windows toolchain (no APPX)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-legacy-toolchain
+  cancel-in-progress: false
+jobs:
+  toolchain:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify official installation media and install base tools
+        shell: pwsh
+        run: ./scripts/Install-LegacyToolchain.ps1
+      - name: Retain prerequisite evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-toolchain-${{ github.run_id }}
+          path: artifacts/toolchain/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Check installed build targets
+        shell: pwsh
+        run: |
+          $report = Get-Content artifacts/toolchain/report.json -Raw | ConvertFrom-Json
+          if ($report.status -ne 'BASE_TOOLS_VERIFIED') {
+            Write-Error 'Legacy toolchain setup is blocked. Read the report; no APPX was built.'
+            exit 2
+          }
