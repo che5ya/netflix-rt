@@ -73,6 +73,42 @@ try {
     $report.sdk.metadata_candidates = @($files | Where-Object {
         $_.Extension -eq '.winmd' -or $_.Name -match 'manifest|license|eula|redist'
     } | ForEach-Object { [IO.Path]::GetRelativePath($extract, $_.FullName) })
+    $sdkManifest = $files | Where-Object { $_.Name -eq 'SDKManifest.xml' } | Select-Object -First 1
+    if ($sdkManifest) {
+        $report.sdk.manifest_xml = Get-Content -LiteralPath $sdkManifest.FullName -Raw
+    }
+    $vsixManifest = $files | Where-Object { $_.Name -eq 'extension.vsixmanifest' } | Select-Object -First 1
+    if ($vsixManifest) {
+        $report.sdk.vsix_manifest_xml = Get-Content -LiteralPath $vsixManifest.FullName -Raw
+    }
+    # Read WinMD as PE metadata; do not load or execute the SDK's native code.
+    $winmd = $files | Where-Object { $_.Extension -eq '.winmd' } | Select-Object -First 1
+    if ($winmd) {
+        $stream = $null
+        $reader = $null
+        try {
+            $stream = [IO.File]::OpenRead($winmd.FullName)
+            $reader = [System.Reflection.PortableExecutable.PEReader]::new($stream)
+            $metadata = [System.Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($reader)
+            $report.sdk.metadata_types = @($metadata.TypeDefinitions | ForEach-Object {
+                $type = $metadata.GetTypeDefinition($_)
+                $namespace = $metadata.GetString($type.Namespace)
+                if ($namespace -eq 'Microsoft.Media.PlayReadyClient') {
+                    [ordered]@{
+                        name = $metadata.GetString($type.Name)
+                        methods = @($type.GetMethods() | ForEach-Object {
+                            $metadata.GetString($metadata.GetMethodDefinition($_).Name)
+                        })
+                    }
+                }
+            })
+        } catch {
+            $report.sdk.metadata_read_error = $_.Exception.GetType().FullName
+        } finally {
+            if ($reader) { $reader.Dispose() }
+            if ($stream) { $stream.Dispose() }
+        }
+    }
     # Only publicly distributed metadata/license text, never binary or media files.
     $texts = @($files | Where-Object {
         $_.Name -in @('SDKManifest.xml', 'extension.vsixmanifest') -or
