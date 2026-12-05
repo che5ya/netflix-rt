@@ -26,7 +26,7 @@ static const BYTE fixture_sha256[] = {
     0x3d, 0xcf, 0x3a, 0xfd, 0x73, 0xba, 0xf2, 0xf8, 0xaf, 0xc5, 0xbf, 0x99, 0x61, 0x0c, 0xf6, 0x9d
 };
 static BYTE *verified_fixture;
-static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (Media Engine)";
+static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (Metadata Ready)";
 static const WCHAR license_host[] = L"test.playready.microsoft.com";
 static const WCHAR license_path[] = L"/service/rightsmanager.asmx?cfg=(persist:false,sl:150)";
 static const WCHAR store_suffix[] = L"\\NetflixRT-PlayReady-Test";
@@ -47,8 +47,10 @@ typedef struct {
     DWORD init_bytes, engine_code, engine_hresult;
     USHORT key_code;
     HRESULT failure;
-    BOOL added, key_error, engine_error;
+    BOOL added, key_error, engine_error, enable_requested;
 } NotifyResult;
+
+typedef enum { WAIT_METADATA, WAIT_NEED_KEY, WAIT_KEY_EVENT } WaitKind;
 
 static CRITICAL_SECTION notify_lock;
 static HANDLE notify_event;
@@ -56,6 +58,8 @@ static NotifyResult pending;
 static LONG callback_refs = 1;
 static BOOL accepting_events;
 static BOOL accepting_init_data;
+static BOOL loaded_metadata;
+static WNDCLASSEXW window_class;
 
 static void Append(const WCHAR *text)
 {
@@ -268,12 +272,15 @@ static ULONG STDMETHODCALLTYPE EngineRelease(IMFMediaEngineNotify *self)
 static HRESULT STDMETHODCALLTYPE EngineEvent(IMFMediaEngineNotify *self, DWORD event, DWORD_PTR param1, DWORD param2)
 {
     (void)self;
-    if (event != MF_MEDIA_ENGINE_EVENT_ERROR) return S_OK;
+    if (event != MF_MEDIA_ENGINE_EVENT_ERROR && event != MF_MEDIA_ENGINE_EVENT_LOADEDMETADATA) return S_OK;
     EnterCriticalSection(&notify_lock);
     if (accepting_events) {
-        pending.engine_error = TRUE;
-        pending.engine_code = (DWORD)param1;
-        pending.engine_hresult = param2;
+        if (event == MF_MEDIA_ENGINE_EVENT_LOADEDMETADATA) loaded_metadata = TRUE;
+        else {
+            pending.engine_error = TRUE;
+            pending.engine_code = (DWORD)param1;
+            pending.engine_hresult = param2;
+        }
         SetEvent(notify_event);
     }
     LeaveCriticalSection(&notify_lock);
@@ -283,18 +290,78 @@ static HRESULT STDMETHODCALLTYPE EngineEvent(IMFMediaEngineNotify *self, DWORD e
 static IMFMediaEngineNotifyVtbl engine_vtable = { EngineQuery, EngineAddRef, EngineRelease, EngineEvent };
 static IMFMediaEngineNotify engine_notify = { &engine_vtable };
 
-static BOOL WaitForCdm(const WCHAR *stage, NotifyResult *result)
+static HRESULT STDMETHODCALLTYPE ManagerQuery(ProtectionManager *self, REFIID iid, void **object)
 {
-    DWORD index = 0;
-    HRESULT hr = CoWaitForMultipleHandles(COWAIT_DISPATCH_WINDOW_MESSAGES, WAIT_MS, 1, &notify_event, &index);
-    if (FAILED(hr)) {
-        Record(stage, hr == RPC_S_CALLPENDING ? HRESULT_FROM_WIN32(ERROR_TIMEOUT) : hr);
-        return FALSE;
-    }
+    return QueryCallback(self, iid, &protection_manager_id, object);
+}
+
+static ULONG STDMETHODCALLTYPE ManagerAddRef(ProtectionManager *self)
+{
+    (void)self;
+    return (ULONG)InterlockedIncrement(&callback_refs);
+}
+
+static ULONG STDMETHODCALLTYPE ManagerRelease(ProtectionManager *self)
+{
+    (void)self;
+    return (ULONG)InterlockedDecrement(&callback_refs);
+}
+
+static HRESULT STDMETHODCALLTYPE BeginEnable(ProtectionManager *self, IMFActivate *enabler, IMFTopology *topology,
+                                              IMFAsyncCallback *callback, IUnknown *state)
+{
+    (void)self;
+    (void)enabler;
+    (void)topology;
+    (void)callback;
+    (void)state;
+    /* This diagnostic exchanges licenses through EME. Surface any legacy request
+       without completing it or following URLs supplied by the media source. */
     EnterCriticalSection(&notify_lock);
-    *result = pending;
-    SecureZeroMemory(&pending, sizeof(pending));
+    if (accepting_events) { pending.enable_requested = TRUE; SetEvent(notify_event); }
     LeaveCriticalSection(&notify_lock);
+    return E_NOTIMPL;
+}
+
+static HRESULT STDMETHODCALLTYPE EndEnable(ProtectionManager *self, IMFAsyncResult *result)
+{
+    (void)self;
+    return result ? IMFAsyncResult_GetStatus(result) : E_POINTER;
+}
+
+static const ProtectionManagerVtbl manager_vtable = { ManagerQuery, ManagerAddRef, ManagerRelease,
+                                                       BeginEnable, EndEnable };
+static ProtectionManager protection_manager = { &manager_vtable };
+
+static BOOL WaitForCdm(const WCHAR *stage, WaitKind kind, NotifyResult *result)
+{
+    DWORD started = GetTickCount();
+    for (;;) {
+        EnterCriticalSection(&notify_lock);
+        BOOL failed = pending.key_error || pending.engine_error || pending.enable_requested || FAILED(pending.failure);
+        BOOL ready = kind == WAIT_METADATA ? loaded_metadata :
+                     kind == WAIT_NEED_KEY ? pending.init_data != NULL : pending.message != NULL || pending.added;
+        if (failed || ready) {
+            /* NeedKey can precede metadata. Keep its buffer for the next wait. */
+            if (ready && !failed && kind == WAIT_METADATA) {
+                LeaveCriticalSection(&notify_lock);
+                return Record(stage, S_OK);
+            }
+            *result = pending;
+            SecureZeroMemory(&pending, sizeof(pending));
+            LeaveCriticalSection(&notify_lock);
+            break;
+        }
+        LeaveCriticalSection(&notify_lock);
+
+        DWORD elapsed = GetTickCount() - started;
+        if (elapsed >= WAIT_MS) return Record(stage, HRESULT_FROM_WIN32(ERROR_TIMEOUT));
+        DWORD index = 0;
+        HRESULT hr = CoWaitForMultipleHandles(COWAIT_DISPATCH_WINDOW_MESSAGES, WAIT_MS - elapsed,
+                                               1, &notify_event, &index);
+        if (FAILED(hr)) return Record(stage, hr == RPC_S_CALLPENDING ? HRESULT_FROM_WIN32(ERROR_TIMEOUT) : hr);
+    }
+    if (result->enable_requested) return Record(L"PMP_ENABLE_CALLBACK", E_NOTIMPL);
     if (result->key_error) {
         Record(L"CDM_KEY_ERROR", (HRESULT)result->key_code);
         Record(L"CDM_SYSTEM_CODE", (HRESULT)result->system_code);
@@ -411,7 +478,7 @@ static void ExchangeLicense(IMFMediaKeySession *session)
     SecureZeroMemory(&completed, sizeof(completed));
     BYTE *body = NULL, *response = NULL;
     DWORD body_bytes = 0, response_bytes = 0;
-    if (!WaitForCdm(L"WAIT_LICENSE_CHALLENGE", &initial)) goto done;
+    if (!WaitForCdm(L"WAIT_LICENSE_CHALLENGE", WAIT_KEY_EVENT, &initial)) goto done;
     if (initial.added && !initial.message) {
         Append(L"LICENSE_ALREADY_AVAILABLE\r\n");
         goto done;
@@ -420,7 +487,7 @@ static void ExchangeLicense(IMFMediaKeySession *session)
     if (!Record(L"ACQUISITION_SOAP", GetSoap(&initial, &body, &body_bytes))) goto done;
     if (!Record(L"TEST_LICENSE_HTTPS", RequestLicense(body, body_bytes, &response, &response_bytes))) goto done;
     if (!Record(L"CDM_UPDATE", IMFMediaKeySession_Update(session, response, response_bytes))) goto done;
-    if (!WaitForCdm(L"WAIT_KEY_ADDED", &completed)) goto done;
+    if (!WaitForCdm(L"WAIT_KEY_ADDED", WAIT_KEY_EVENT, &completed)) goto done;
     if (completed.added && !completed.message) Append(L"LICENSE_ACCEPTED\r\n");
     else Record(L"CDM_ADDITIONAL_MESSAGE", HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED));
 
@@ -432,12 +499,41 @@ done:
     ClearBytes(response, MAX_RESPONSE);
 }
 
-static BOOL StartProtectedSource(HMODULE platform, IMFMediaEngineClassFactoryEx *factory,
-                                 IMFMediaKeys *keys, IMFMediaEngine **engine, IMFByteStream **stream)
+static LRESULT CALLBACK PlaybackWindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam)
+{
+    if (message == WM_CLOSE) {
+        EnterCriticalSection(&notify_lock);
+        if (accepting_events) {
+            pending.failure = HRESULT_FROM_WIN32(ERROR_CANCELLED);
+            SetEvent(notify_event);
+        }
+        LeaveCriticalSection(&notify_lock);
+        ShowWindow(hwnd, SW_HIDE);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, message, wparam, lparam);
+}
+
+static HWND CreatePlaybackWindow(void)
+{
+    window_class.cbSize = sizeof(window_class);
+    window_class.hInstance = GetModuleHandleW(NULL);
+    window_class.lpfnWndProc = PlaybackWindowProc;
+    window_class.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    window_class.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    window_class.lpszClassName = L"NetflixRT.ProtectedSample";
+    if (!RegisterClassExW(&window_class)) return NULL;
+    return CreateWindowExW(0, window_class.lpszClassName, L"NetflixRT · 라이선스 시험 진행 중",
+                           WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
+                           CW_USEDEFAULT, CW_USEDEFAULT, 448, 320, NULL, NULL,
+                           window_class.hInstance, NULL);
+}
+
+static BOOL OpenProtectedSource(HMODULE platform, IMFMediaEngineClassFactoryEx *factory, HWND playback_window,
+                                IMFMediaEngine **engine, IMFByteStream **stream)
 {
     BOOL result = FALSE;
     IMFAttributes *config = NULL, *stream_attributes = NULL;
-    MediaEngineEme *eme = NULL;
     IMFMediaEngineEx *engine_ex = NULL;
     IStream *memory = NULL;
     BSTR source_name = NULL;
@@ -448,19 +544,19 @@ static BOOL StartProtectedSource(HMODULE platform, IMFMediaEngineClassFactoryEx 
         return FALSE;
     }
 
-    if (!Require(L"MEDIA_ENGINE_ATTRIBUTES", create_attributes(&config, 3))) goto done;
+    if (!Require(L"MEDIA_ENGINE_ATTRIBUTES", create_attributes(&config, 5))) goto done;
     if (!Require(L"MEDIA_ENGINE_NOTIFY", IMFAttributes_SetUnknown(config, &MF_MEDIA_ENGINE_CALLBACK,
                                                                 (IUnknown *)&engine_notify))) goto done;
     if (!Require(L"NEED_KEY_NOTIFY", IMFAttributes_SetUnknown(config, &MF_MEDIA_ENGINE_NEEDKEY_CALLBACK,
                                                             (IUnknown *)&need_key_notify))) goto done;
     if (!Require(L"ENABLE_PROTECTED_CONTENT", IMFAttributes_SetUINT32(config, &MF_MEDIA_ENGINE_CONTENT_PROTECTION_FLAGS,
                                                                     MEDIA_ENGINE_ENABLE_PROTECTED_CONTENT))) goto done;
-    /* For license diagnostics, load the protected audio stream with the output muted. */
+    if (!Require(L"SET_PROTECTION_MANAGER", IMFAttributes_SetUnknown(config, &MF_MEDIA_ENGINE_CONTENT_PROTECTION_MANAGER,
+                                                                    (IUnknown *)&protection_manager))) goto done;
+    if (!Require(L"SET_PLAYBACK_WINDOW", IMFAttributes_SetUINT64(config, &MF_MEDIA_ENGINE_PLAYBACK_HWND,
+                                                                 (UINT64)(UINT_PTR)playback_window))) goto done;
     if (!Record(L"CREATE_PROTECTED_ENGINE", IMFMediaEngineClassFactoryEx_CreateInstance(
-            factory, MF_MEDIA_ENGINE_AUDIOONLY | MF_MEDIA_ENGINE_FORCEMUTE, config, engine))) goto done;
-    if (!Require(L"MEDIA_ENGINE_EME", IMFMediaEngine_QueryInterface(*engine, &media_engine_eme_id,
-                                                                  (void **)&eme))) goto done;
-    if (!Record(L"SET_MEDIA_KEYS", eme->lpVtbl->SetMediaKeys(eme, keys))) goto done;
+            factory, MF_MEDIA_ENGINE_FORCEMUTE, config, engine))) goto done;
     if (!Require(L"MEDIA_ENGINE_EX", IMFMediaEngine_QueryInterface(*engine, &IID_IMFMediaEngineEx,
                                                                  (void **)&engine_ex))) goto done;
 
@@ -474,16 +570,14 @@ static BOOL StartProtectedSource(HMODULE platform, IMFMediaEngineClassFactoryEx 
     source_name = SysAllocString(path);
     if (!source_name) { Record(L"SOURCE_NAME", E_OUTOFMEMORY); goto done; }
     if (!Require(L"MEDIA_PRELOAD", IMFMediaEngine_SetPreload(*engine, MF_MEDIA_ENGINE_PRELOAD_AUTOMATIC))) goto done;
-    if (!Record(L"SET_PROTECTED_SOURCE", IMFMediaEngineEx_SetSourceFromByteStream(engine_ex, *stream,
-                                                                                 source_name))) goto done;
-    result = Record(L"START_PROTECTED_SOURCE", IMFMediaEngine_Play(*engine));
+    result = Record(L"SET_PROTECTED_SOURCE", IMFMediaEngineEx_SetSourceFromByteStream(engine_ex, *stream,
+                                                                                     source_name));
 
 done:
     SysFreeString(source_name);
     if (stream_attributes) IMFAttributes_Release(stream_attributes);
     if (memory) IStream_Release(memory);
     if (engine_ex) IMFMediaEngineEx_Release(engine_ex);
-    if (eme) eme->lpVtbl->Release(eme);
     if (config) IMFAttributes_Release(config);
     return result;
 }
@@ -494,11 +588,13 @@ static void RunTest(void)
     ShutdownFn shutdown = NULL;
     IMFMediaEngineClassFactoryEx *factory = NULL;
     IMFMediaEngine *engine = NULL;
+    MediaEngineEme *eme = NULL;
     IMFByteStream *stream = NULL;
     IMFMediaKeys *keys = NULL;
     IMFMediaKeySession *session = NULL;
     BSTR store = NULL, key_system = NULL, mime_type = NULL;
     BOOL mf_started = FALSE;
+    HWND playback_window = NULL;
     NotifyResult need_key;
     SecureZeroMemory(&need_key, sizeof(need_key));
 
@@ -526,8 +622,21 @@ static void RunTest(void)
     InitializeCriticalSection(&notify_lock);
     accepting_events = TRUE;
     accepting_init_data = TRUE;
-    if (!StartProtectedSource(platform, factory, keys, &engine, &stream)) goto cleanup;
-    if (!WaitForCdm(L"WAIT_ENGINE_NEED_KEY", &need_key)) goto cleanup;
+    playback_window = CreatePlaybackWindow();
+    if (!Record(L"PROTECTED_PLAYBACK_WINDOW", playback_window ? S_OK : LastErrorCode())) goto cleanup;
+    if (!OpenProtectedSource(platform, factory, playback_window, &engine, &stream)) goto cleanup;
+    if (!WaitForCdm(L"WAIT_LOADED_METADATA", WAIT_METADATA, &need_key)) goto cleanup;
+    USHORT ready = IMFMediaEngine_GetReadyState(engine);
+    Record(L"MEDIA_ENGINE_READY_STATE", (HRESULT)ready);
+    if (ready < MF_MEDIA_ENGINE_READY_HAVE_METADATA) {
+        Record(L"SET_MEDIA_KEYS_STATE", E_UNEXPECTED);
+        goto cleanup;
+    }
+    if (!Record(L"MEDIA_ENGINE_EME", IMFMediaEngine_QueryInterface(engine, &media_engine_eme_id,
+                                                                 (void **)&eme))) goto cleanup;
+    if (!Record(L"SET_MEDIA_KEYS", eme->lpVtbl->SetMediaKeys(eme, keys))) goto cleanup;
+    if (!Record(L"START_PROTECTED_SOURCE", IMFMediaEngine_Play(engine))) goto cleanup;
+    if (!WaitForCdm(L"WAIT_ENGINE_NEED_KEY", WAIT_NEED_KEY, &need_key)) goto cleanup;
     if (!need_key.init_data) { Record(L"ENGINE_INIT_DATA", E_UNEXPECTED); goto cleanup; }
     Record(L"ENGINE_INIT_DATA_BYTES", (HRESULT)need_key.init_bytes);
     hr = IMFMediaKeys_CreateSession(keys, mime_type, need_key.init_data, need_key.init_bytes, NULL, 0, &notify, &session);
@@ -548,11 +657,13 @@ cleanup:
         Record(L"KEY_SESSION_CLOSE", IMFMediaKeySession_Close(session));
         IMFMediaKeySession_Release(session);
     }
+    if (eme) eme->lpVtbl->Release(eme);
     if (engine) {
         Record(L"MEDIA_ENGINE_SHUTDOWN", IMFMediaEngine_Shutdown(engine));
         IMFMediaEngine_Release(engine);
     }
     if (stream) IMFByteStream_Release(stream);
+    if (playback_window) DestroyWindow(playback_window);
     if (keys) {
         Record(L"MEDIA_KEYS_SHUTDOWN", IMFMediaKeys_Shutdown(keys));
         IMFMediaKeys_Release(keys);

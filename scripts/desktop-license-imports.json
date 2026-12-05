@@ -1,6 +1,6 @@
 {
-  "kernel32.dll": ["CloseHandle", "CreateDirectoryW", "CreateEventW", "CreateFileW", "EnterCriticalSection", "ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetFileSizeEx", "GetLastError", "GetProcAddress", "GetProcessHeap", "GetTickCount", "HeapAlloc", "HeapFree", "InitializeCriticalSection", "LeaveCriticalSection", "LoadLibraryExW", "ReadFile", "SetEvent", "lstrlenW"],
-  "user32.dll": ["MessageBoxW"],
+  "kernel32.dll": ["CloseHandle", "CreateDirectoryW", "CreateEventW", "CreateFileW", "EnterCriticalSection", "ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetFileSizeEx", "GetLastError", "GetModuleHandleW", "GetProcAddress", "GetProcessHeap", "GetTickCount", "HeapAlloc", "HeapFree", "InitializeCriticalSection", "LeaveCriticalSection", "LoadLibraryExW", "ReadFile", "SetEvent", "lstrlenW"],
+  "user32.dll": ["CreateWindowExW", "DefWindowProcW", "DestroyWindow", "LoadCursorW", "MessageBoxW", "RegisterClassExW", "ShowWindow"],
   "ole32.dll": ["CoCreateInstance", "CoInitializeEx", "CoUninitialize", "CoWaitForMultipleHandles"],
   "oleaut32.dll": ["SysAllocString", "SysFreeString"],
   "comdlg32.dll": ["CommDlgExtendedError", "GetOpenFileNameW"],
