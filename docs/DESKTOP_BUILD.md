@@ -62,7 +62,7 @@ MFPlay의 Windows 데스크톱 API 문서와 ARM용 MinGW 헤더에서 호출 �
 
 `python3 scripts/build-desktop.py --playready`는 데스크톱 Media Engine의 `IsTypeSupported`와 원본 보호 파일에 대한 `MFRequireProtectedEnvironment`를 실행하는 ARM32 EXE를 빌드한다. `python3 tests/DesktopBinary/check_rejections.py --playready`로 대상 형식을 검사한다. Microsoft API 문서와 ARM 헤더에서 클래스와 함수 선언을 확인했다. [PlayReady 호환성 시험](DESKTOP_PLAYREADY_TEST.md)
 
-`python3 scripts/build-desktop.py --license`는 Microsoft 공식 샘플의 원본 CENC 초기화 데이터를 Windows 8.1 키 세션에 전달하는 ARM32 EXE를 빌드한다. 기본 경로는 공식 Tears of Steel 초기화 조각의 SHA-256을 검증한다. WinHTTP로 Microsoft 공식 테스트 서버에 TLS 1.2 연결을 사용하며, 서버의 라이선스 응답은 Windows에 전달한다. 보고에는 단계, HRESULT 및 HTTP 상태 숫자만 표시한다. Linux CI는 요청 형식 검사와 ARM32 바이너리 검사를 실행한다. [라이선스 시험 안내](DESKTOP_LICENSE_TEST.md)
+`python3 scripts/build-desktop.py --license`는 Microsoft 공식 CENC 영상 조각을 Windows 8.1 스트리밍 버퍼에 넣고 PlayReady 키 요청을 확인하는 ARM32 EXE를 빌드한다. 원본 조각의 SHA-256을 검증한다. 요청이 생성되면 WinHTTP가 공식 테스트 서버에 TLS 1.2로 연결하고 응답을 Windows에 전달한다. 보고에는 단계, HRESULT 및 HTTP 상태 숫자만 표시한다. Linux CI는 요청 형식 검사와 ARM32 바이너리 검사를 실행한다. [라이선스 시험 안내](DESKTOP_LICENSE_TEST.md)
 
 `python3 scripts/build-desktop.py --pmp-topology`는 비보호 영상과 Microsoft 공식 보호 AAC를 기본 보호 프로세스에서 각각 여는 ARM32 진단 EXE를 빌드한다. 기존 비보호 대조 시험과 보호 영상 시험도 실행 파일에서 선택할 수 있다. `python3 tests/DesktopBinary/check_rejections.py --pmp-topology`로 바이너리를 검사한다. [보호 프로세스 출력 대조 시험 안내](DESKTOP_PMP_TOPOLOGY_TEST.md)
 

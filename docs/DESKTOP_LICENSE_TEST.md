@@ -1,9 +1,9 @@
-# Surface RT PlayReady CENC 초기화 데이터 시험
+# Surface RT PlayReady CENC 스트리밍 시험
 
-`NetflixRT.DesktopLicense.exe`는 Windows RT 8.1의 PlayReady 모듈에 Microsoft 공식 **Tears of Steel**의 원본 CENC 초기화 데이터를 전달합니다. 앱이 재생 토폴로지를 만들기 전에 세션을 열어 테스트 라이선스 요청이 생성되는지, 서버 응답이 수락되는지 확인합니다. [Windows 8.1 키 세션 API](https://learn.microsoft.com/windows/win32/api/mfmediaengine/nf-mfmediaengine-imfmediakeys-createsession)
+`NetflixRT.DesktopLicense.exe`는 Microsoft 공식 **Tears of Steel**의 CENC 초기화 조각과 영상 조각 3개를 Windows RT 8.1 스트리밍 버퍼에 순서대로 넣습니다. 키 세션에 원본 초기화 데이터만 전달한 이전 시험은 세션이 생성된 뒤 요청 콜백을 기다리다가 시간 초과됐습니다. 이번 판은 실제 스트림에서 Windows가 키 요청을 알리는지 확인합니다. [Windows 8.1 Media Source Extensions API](https://learn.microsoft.com/windows/win32/api/mfmediaengine/nf-mfmediaengine-imfmediaengineclassfactoryex-createmediasourceextension)
 
-1. 인터넷에 연결된 RT에서 ZIP을 풀고 `NetflixRT.DesktopLicense.exe`를 실행합니다. 첫 창에서 **예**를 누릅니다.
-2. EXE는 공식 초기화 조각 1,894바이트를 다운로드하고 SHA-256을 검증합니다. 그 안의 원본 PlayReady PSSH 892바이트를 사용합니다. 콜백을 기다리는 동안 진행 창을 닫으면 시험이 취소됩니다. [공식 샘플 출처와 체크섬](https://github.com/che5ya/netflix-rt/blob/main/docs/research/cenc-fixture.json)
-3. **CENC Init Data** 결과 창을 `Ctrl+C`로 복사합니다. `WAIT_LICENSE_CHALLENGE`는 Windows가 요청 데이터를 제공할 때까지 기다린 결과입니다. `TEST_LICENSE_HTTPS`와 `CDM_UPDATE`는 공식 서버 응답과 Windows 전달 단계입니다. `LICENSE_ACCEPTED`는 모듈의 새 라이선스 수락 이벤트, `LICENSE_ALREADY_AVAILABLE`은 기존 라이선스 사용 가능 이벤트입니다.
+1. 인터넷에 연결된 RT에서 ZIP을 풀고 `NetflixRT.DesktopLicense.exe`를 실행한 뒤 첫 창에서 **예**를 누릅니다. 초기화 조각과 영상 조각의 합계는 약 30KB입니다. EXE가 원본의 SHA-256을 검증합니다. [공식 샘플 출처와 체크섬](https://github.com/che5ya/netflix-rt/blob/main/docs/research/cenc-fixture.json)
+2. **CENC Stream** 결과 창을 `Ctrl+C`로 복사합니다. `MSE_FRAGMENTS_READY`는 조각을 모두 넣었다는 뜻이고, `MSE_NEED_KEY_OBSERVED`가 `0x00000000`이면 Windows가 키 요청 콜백을 호출했습니다.
+3. `WAIT_LICENSE_CHALLENGE`는 PlayReady가 서버에 보낼 요청을 생성했는지 확인하는 단계입니다. `LICENSE_ACCEPTED`는 Windows의 새 라이선스 수락 이벤트입니다. 콜백을 기다리는 동안 진행 창을 닫으면 시험을 취소합니다.
 
-시험 범위는 라이선스 교환과 수락 이벤트입니다. Windows는 `%LOCALAPPDATA%\NetflixRT-PlayReady-Test`를 시험 저장소로 사용합니다. 앱은 Microsoft 공식 서버에 비영구 테스트 라이선스를 요청합니다. 첫 창에서 **아니요**를 선택하면 기존 SuperSpeedway 파일 기반 시험을 실행할 수 있습니다. [Microsoft 시험 파일 안내](https://learn.microsoft.com/playready/advanced/testcontent/playready-2x-test-content) · [공식 테스트 라이선스 서버](https://learn.microsoft.com/playready/advanced/testservers/playready-test-server-service)
+Windows는 `%LOCALAPPDATA%\NetflixRT-PlayReady-Test`를 시험 저장소로 사용합니다. 앱은 요청이 생성되면 Microsoft 공식 서버에 비영구 테스트 라이선스를 요청합니다. 첫 창에서 **아니요**를 누르면 이전 CENC 초기화 데이터 단독 시험과 SuperSpeedway 파일 시험을 선택할 수 있습니다. [공식 테스트 라이선스 서버](https://learn.microsoft.com/playready/advanced/testservers/playready-test-server-service)

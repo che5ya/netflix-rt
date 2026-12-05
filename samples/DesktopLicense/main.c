@@ -21,8 +21,9 @@ _Static_assert(sizeof(void *) == 4, "ARM32 pointers required");
 
 enum { MAX_MESSAGE = 262144, MAX_INIT_DATA = 65536,
        MAX_RESPONSE = 524288, WAIT_MS = 30000 };
-static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (CENC Init Data)";
-static const WCHAR source_id[] = L"netflixrt-test://local/superspeedway.ismv";
+static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (CENC Stream)";
+static const WCHAR file_source_id[] = L"netflixrt-test://local/superspeedway.ismv";
+static const WCHAR mse_source_id[] = L"netflixrt-test://local/tears-of-steel.mp4";
 static const WCHAR license_host[] = L"test.playready.microsoft.com";
 static const WCHAR license_path[] = L"/service/rightsmanager.asmx?cfg=(persist:false,sl:150)";
 static const WCHAR store_suffix[] = L"\\NetflixRT-PlayReady-Test";
@@ -47,7 +48,8 @@ typedef struct {
     BOOL added, key_error, engine_error, enable_requested;
 } NotifyResult;
 
-typedef enum { WAIT_METADATA, WAIT_NEED_KEY, WAIT_KEY_EVENT } WaitKind;
+typedef enum { WAIT_METADATA, WAIT_NEED_KEY, WAIT_KEY_EVENT, WAIT_MSE_OPEN, WAIT_MSE_UPDATE } WaitKind;
+typedef enum { MSE_CENC, CENC_INIT_ONLY, LEGACY_FILE } LicenseMode;
 
 static CRITICAL_SECTION notify_lock;
 static HANDLE notify_event;
@@ -55,9 +57,10 @@ static NotifyResult pending;
 static LONG callback_refs = 1;
 static BOOL accepting_events;
 static BOOL accepting_init_data;
-static BOOL loaded_metadata;
+static BOOL loaded_metadata, mse_open, mse_update_end, need_key_seen;
 static WNDCLASSEXW window_class;
-static IMFMediaSource *resolved_source;
+static IUnknown *engine_source;
+static const WCHAR *source_id;
 static CreateAsyncResultFn create_async_result;
 static InvokeCallbackFn invoke_callback;
 static BOOL source_handed_off;
@@ -101,6 +104,7 @@ static void ClearBytes(void *buffer, DWORD bytes)
 
 #include "../shared/protected_fixture.h"
 #include "../shared/verified_download.h"
+#include "../shared/tears_video_fixture.h"
 #include "cenc_init.h"
 
 static ULONG STDMETHODCALLTYPE AddRef(IMFMediaKeySessionNotify *self)
@@ -202,6 +206,7 @@ static void STDMETHODCALLTYPE NeedKey(NeedKeyNotify *self, const BYTE *data, DWO
     (void)self;
     EnterCriticalSection(&notify_lock);
     if (accepting_events && accepting_init_data) {
+        need_key_seen = TRUE;
         accepting_init_data = FALSE;
         if (!data || !bytes || bytes > MAX_INIT_DATA) pending.failure = E_INVALIDARG;
         else {
@@ -341,19 +346,19 @@ static HRESULT STDMETHODCALLTYPE SourceBegin(IMFMediaEngineExtension *self, BSTR
     if (!callback) return E_POINTER;
 
     EnterCriticalSection(&notify_lock);
-    IMFMediaSource *source = accepting_events ? resolved_source : NULL;
-    if (source) IMFMediaSource_AddRef(source);
+    IUnknown *source = accepting_events ? engine_source : NULL;
+    if (source) IUnknown_AddRef(source);
     LeaveCriticalSection(&notify_lock);
     if (!source) return MF_E_SHUTDOWN;
 
     IMFAsyncResult *result = NULL;
-    HRESULT hr = create_async_result((IUnknown *)source, callback, state, &result);
+    HRESULT hr = create_async_result(source, callback, state, &result);
     if (SUCCEEDED(hr)) {
         hr = IMFAsyncResult_SetStatus(result, S_OK);
         if (SUCCEEDED(hr)) hr = invoke_callback(result);
         IMFAsyncResult_Release(result);
     }
-    IMFMediaSource_Release(source);
+    IUnknown_Release(source);
     return hr;
 }
 
@@ -396,11 +401,19 @@ static BOOL WaitForCdm(const WCHAR *stage, WaitKind kind, NotifyResult *result)
     for (;;) {
         EnterCriticalSection(&notify_lock);
         BOOL failed = pending.key_error || pending.engine_error || pending.enable_requested || FAILED(pending.failure);
-        BOOL ready = kind == WAIT_METADATA ? loaded_metadata :
-                     kind == WAIT_NEED_KEY ? pending.init_data != NULL : pending.message != NULL || pending.added;
+        BOOL can_consume = kind == WAIT_NEED_KEY || kind == WAIT_KEY_EVENT;
+        BOOL ready;
+        switch (kind) {
+        case WAIT_METADATA: ready = loaded_metadata; break;
+        case WAIT_MSE_OPEN: ready = mse_open; break;
+        case WAIT_MSE_UPDATE: ready = mse_update_end; break;
+        case WAIT_NEED_KEY: ready = pending.init_data != NULL; break;
+        case WAIT_KEY_EVENT: ready = pending.message != NULL || pending.added; break;
+        default: ready = FALSE; break;
+        }
         if (failed || ready) {
-            /* NeedKey can precede metadata. Keep its buffer for the next wait. */
-            if (ready && !failed && kind == WAIT_METADATA) {
+            /* NeedKey can arrive during source open or append. Preserve it until requested. */
+            if (!failed && !can_consume) {
                 LeaveCriticalSection(&notify_lock);
                 return Record(stage, S_OK);
             }
@@ -449,6 +462,8 @@ static BOOL WaitForCdm(const WCHAR *stage, WaitKind kind, NotifyResult *result)
     }
     return Record(stage, result->failure);
 }
+
+#include "mse_stream.h"
 
 static HRESULT GetSoap(NotifyResult *result, BYTE **body, DWORD *length)
 {
@@ -642,18 +657,22 @@ done:
     return result;
 }
 
-static void RunTest(const BYTE *init_data, DWORD init_bytes)
+static void RunTest(LicenseMode mode, const BYTE *data)
 {
     HMODULE platform = NULL, foundation = NULL;
     ShutdownFn shutdown = NULL;
     IMFMediaEngineClassFactoryEx *factory = NULL;
     IMFMediaEngine *engine = NULL;
+    IMFMediaSource *resolved_source = NULL;
+    IMFMediaSourceExtension *mse = NULL;
     MediaEngineEme *eme = NULL;
     IMFMediaKeys *keys = NULL;
     IMFMediaKeySession *session = NULL;
     BSTR store = NULL, key_system = NULL, mime_type = NULL;
     BOOL mf_started = FALSE;
     HWND playback_window = NULL;
+    const BYTE *init_data = mode == CENC_INIT_ONLY ? data + TEARS_PSSH_OFFSET : NULL;
+    DWORD init_bytes = mode == CENC_INIT_ONLY ? TEARS_PSSH_BYTES : 0;
     NotifyResult need_key;
     SecureZeroMemory(&need_key, sizeof(need_key));
 
@@ -666,7 +685,7 @@ static void RunTest(const BYTE *init_data, DWORD init_bytes)
     if (!startup || !shutdown) { Record(L"MF_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND)); goto cleanup; }
     if (!Record(L"MF_STARTUP", startup(MF_VERSION, MFSTARTUP_FULL))) goto cleanup;
     mf_started = TRUE;
-    if (!init_data) {
+    if (mode == LEGACY_FILE) {
         foundation = LoadLibraryExW(L"mf.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!foundation) { Record(L"LOAD_MF", LastErrorCode()); goto cleanup; }
         static const TestFixture *const allowed[] = { &speedway_fixture };
@@ -690,8 +709,20 @@ static void RunTest(const BYTE *init_data, DWORD init_bytes)
     accepting_init_data = !init_data;
     playback_window = CreatePlaybackWindow();
     if (!Record(L"DIAGNOSTIC_WINDOW", playback_window ? S_OK : LastErrorCode())) goto cleanup;
-    if (!init_data) {
+    if (mode != CENC_INIT_ONLY) {
+        if (mode == MSE_CENC) {
+            if (!CreateMseSource(platform, factory, &mse)) goto cleanup;
+            engine_source = (IUnknown *)mse;
+            source_id = mse_source_id;
+        } else {
+            engine_source = (IUnknown *)resolved_source;
+            source_id = file_source_id;
+        }
         if (!OpenProtectedSource(platform, factory, playback_window, &engine)) goto cleanup;
+        if (mse) {
+            if (!WaitForCdm(L"MSE_WAIT_SOURCE_OPEN", WAIT_MSE_OPEN, &need_key)) goto cleanup;
+            if (!AppendCencFragments(mse, data, &need_key)) goto cleanup;
+        }
         if (!WaitForCdm(L"WAIT_LOADED_METADATA", WAIT_METADATA, &need_key)) goto cleanup;
         USHORT ready = IMFMediaEngine_GetReadyState(engine);
         Record(L"MEDIA_ENGINE_READY_STATE", (HRESULT)ready);
@@ -718,12 +749,15 @@ cleanup:
         EnterCriticalSection(&notify_lock);
         accepting_events = FALSE;
         BOOL handed_off = source_handed_off;
+        BOOL need_key_observed = need_key_seen;
+        engine_source = NULL;
         ClearBytes(pending.message, pending.bytes);
         ClearBytes(pending.init_data, pending.init_bytes);
         pending.message = NULL;
         pending.init_data = NULL;
         LeaveCriticalSection(&notify_lock);
         if (engine) Record(L"RESOLVED_SOURCE_HANDOFF", handed_off ? S_OK : S_FALSE);
+        if (mse) Record(L"MSE_NEED_KEY_OBSERVED", need_key_observed ? S_OK : S_FALSE);
     }
     if (session) {
         Record(L"KEY_SESSION_CLOSE", IMFMediaKeySession_Close(session));
@@ -734,6 +768,7 @@ cleanup:
         Record(L"MEDIA_ENGINE_SHUTDOWN", IMFMediaEngine_Shutdown(engine));
         IMFMediaEngine_Release(engine);
     }
+    if (mse) IMFMediaSourceExtension_Release(mse);
     if (resolved_source) {
         hr = IMFMediaSource_Shutdown(resolved_source);
         Record(L"SOURCE_SHUTDOWN", hr == MF_E_SHUTDOWN ? S_OK : hr);
@@ -776,9 +811,8 @@ static HRESULT PickSample(void)
     return hr;
 }
 
-void WINAPI LicenseEntry(void)
+static void RunPreviousTest(void)
 {
-    heap = GetProcessHeap();
     int answer = MessageBoxW(NULL, L"Tears of Steel 초기화 데이터를 내려받아 Microsoft 서버에 테스트 라이선스를 요청할까요?\r\n"
                                   L"이전 SuperSpeedway 시험을 실행하려면 ‘아니요’를 누르세요.",
                              title, MB_YESNOCANCEL | MB_ICONQUESTION);
@@ -789,7 +823,7 @@ void WINAPI LicenseEntry(void)
         if (Record(tears_video_init.stage, hr)) {
             /* The verified segment fixes the exact position and size of Microsoft's original PSSH. */
             Record(L"ORIGINAL_PLAYREADY_PSSH_BYTES", TEARS_PSSH_BYTES);
-            RunTest(init + TEARS_PSSH_OFFSET, TEARS_PSSH_BYTES);
+            RunTest(CENC_INIT_ONLY, init);
         }
     } else if (answer == IDNO) {
         HRESULT hr = PickSample();
@@ -798,11 +832,27 @@ void WINAPI LicenseEntry(void)
             int consent = MessageBoxW(NULL, L"공식 샘플을 확인한 뒤 Microsoft 테스트 서버에 라이선스를 요청할까요?",
                                       title, MB_YESNO | MB_ICONQUESTION);
             if (consent != IDYES) ExitProcess(0);
-            RunTest(NULL, 0);
+            RunTest(LEGACY_FILE, NULL);
         }
     } else {
         ExitProcess(0);
     }
+}
+
+void WINAPI LicenseEntry(void)
+{
+    heap = GetProcessHeap();
+    int answer = MessageBoxW(NULL, L"공식 Tears of Steel 영상 조각을 내려받아 Windows 스트리밍 버퍼로 시험할까요?\r\n"
+                                  L"키 요청이 발생하면 Microsoft 테스트 서버에 라이선스를 요청합니다.\r\n"
+                                  L"이전 라이선스 시험을 실행하려면 ‘아니요’를 누르세요.",
+                             title, MB_YESNOCANCEL | MB_ICONQUESTION);
+    if (answer == IDYES) {
+        static BYTE data[CENC_BYTES];
+        HRESULT hr = DownloadFixture(license_host, &tears_fixture, tears_parts, ARRAYSIZE(tears_parts), data);
+        if (Record(L"DOWNLOAD_VERIFIED_CENC_STREAM", hr)) RunTest(MSE_CENC, data);
+    } else if (answer == IDNO) RunPreviousTest();
+    else ExitProcess(0);
+    if (!report_length) ExitProcess(0);
     Append(L"\r\nCtrl+C로 진단 결과를 복사할 수 있습니다.");
     MessageBoxW(NULL, report, title, MB_OK | MB_ICONINFORMATION);
     ExitProcess(0);
