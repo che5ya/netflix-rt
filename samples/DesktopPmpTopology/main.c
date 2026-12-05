@@ -24,10 +24,12 @@ typedef HRESULT (WINAPI *CreatePmpFn)(DWORD, IMFAttributes *, IMFMediaSession **
 typedef HRESULT (WINAPI *CreateSessionFn)(IMFAttributes *, IMFMediaSession **);
 typedef HRESULT (WINAPI *CreateTopologyFn)(IMFTopology **);
 typedef HRESULT (WINAPI *CreateNodeFn)(MF_TOPOLOGY_TYPE, IMFTopologyNode **);
-typedef HRESULT (WINAPI *CreateRendererFn)(HWND, IMFActivate **);
+typedef HRESULT (WINAPI *CreateVideoRendererFn)(HWND, IMFActivate **);
+typedef HRESULT (WINAPI *CreateAudioRendererFn)(IMFActivate **);
 typedef HRESULT (WINAPI *CreateResultFn)(IUnknown *, IMFAsyncCallback *, IUnknown *, IMFAsyncResult **);
 typedef HRESULT (WINAPI *InvokeCallbackFn)(IMFAsyncResult *);
 typedef enum { STANDARD_SESSION, LOCAL_PMP_SESSION, REMOTE_PMP_SESSION } SessionMode;
+typedef enum { VIDEO_TRACK, AUDIO_TRACK } PlaybackTrack;
 
 static const GUID session_protection_manager = {
     0x1e83d482, 0x1f1c, 0x4571, {0x84, 0x05, 0x88, 0xf4, 0xb2, 0x18, 0x1f, 0x74}
@@ -48,8 +50,8 @@ typedef struct {
 } ContentEnablerVtbl;
 struct ContentEnabler { const ContentEnablerVtbl *lpVtbl; };
 
-static const WCHAR title[] = L"NetflixRT · 보호 프로세스 소스 진단 (PMP Remote Source)";
-static WCHAR path[MAX_PATH], report[2400];
+static const WCHAR title[] = L"NetflixRT · 보호 프로세스 출력 진단 (PMP Remote Outputs)";
+static WCHAR path[MAX_PATH], report[3600];
 static unsigned report_length;
 static OPENFILENAMEW picker;
 static WNDCLASSEXW window_class;
@@ -200,7 +202,7 @@ static LRESULT CALLBACK VideoWindowProc(HWND hwnd, UINT message, WPARAM wparam, 
     return DefWindowProcW(hwnd, message, wparam, lparam);
 }
 
-static HWND CreateVideoWindow(BOOL protected_session)
+static HWND CreatePlaybackWindow(BOOL protected_session, PlaybackTrack track)
 {
     if (!video_class) {
         window_class.cbSize = sizeof(window_class);
@@ -213,11 +215,12 @@ static HWND CreateVideoWindow(BOOL protected_session)
         if (!video_class) return NULL;
     }
     const WCHAR *caption = protected_session ? L"NetflixRT · 보호 미디어 세션" : L"NetflixRT · 일반 미디어 세션";
+    if (track == AUDIO_TRACK) caption = L"NetflixRT · 보호 AAC 음성 시험";
     return CreateWindowExW(0, window_class.lpszClassName, caption, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
                            CW_USEDEFAULT, CW_USEDEFAULT, 448, 320, NULL, NULL, window_class.hInstance, NULL);
 }
 
-static HRESULT SelectVideo(IMFPresentationDescriptor *descriptor, IMFStreamDescriptor **video)
+static HRESULT SelectTrack(IMFPresentationDescriptor *descriptor, const GUID *major_type, IMFStreamDescriptor **track)
 {
     DWORD count = 0;
     HRESULT hr = IMFPresentationDescriptor_GetStreamDescriptorCount(descriptor, &count);
@@ -235,10 +238,10 @@ static HRESULT SelectVideo(IMFPresentationDescriptor *descriptor, IMFStreamDescr
             IMFMediaTypeHandler_Release(handler);
         }
         if (SUCCEEDED(hr)) {
-            if (!*video && InlineIsEqualGUID(&major, &MFMediaType_Video)) {
+            if (!*track && InlineIsEqualGUID(&major, major_type)) {
                 hr = IMFPresentationDescriptor_SelectStream(descriptor, index);
                 if (SUCCEEDED(hr)) {
-                    *video = stream;
+                    *track = stream;
                     stream = NULL;
                 }
             } else if (selected) hr = IMFPresentationDescriptor_DeselectStream(descriptor, index);
@@ -246,30 +249,44 @@ static HRESULT SelectVideo(IMFPresentationDescriptor *descriptor, IMFStreamDescr
         if (stream) IMFStreamDescriptor_Release(stream);
         if (FAILED(hr)) return hr;
     }
-    return *video ? S_OK : MF_E_INVALIDMEDIATYPE;
+    return *track ? S_OK : MF_E_INVALIDMEDIATYPE;
 }
 
-static BOOL BuildVideoTopology(HMODULE foundation, HWND window, IMFMediaSource *source, BOOL protected_content,
-                              IMFTopology **topology)
+static BOOL CreateOutputRenderer(HMODULE foundation, HWND window, PlaybackTrack track, IMFActivate **renderer)
+{
+    if (track == AUDIO_TRACK) {
+        CreateAudioRendererFn create = (CreateAudioRendererFn)GetProcAddress(foundation, "MFCreateAudioRendererActivate");
+        if (!create) return Record(L"AUDIO_RENDERER_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
+        return Record(L"CREATE_AUDIO_RENDERER", create(renderer));
+    }
+    CreateVideoRendererFn create = (CreateVideoRendererFn)GetProcAddress(foundation, "MFCreateVideoRendererActivate");
+    if (!create) return Record(L"VIDEO_RENDERER_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
+    return Record(L"CREATE_VIDEO_RENDERER", create(window, renderer));
+}
+
+static BOOL BuildTopology(HMODULE foundation, HWND window, IMFMediaSource *source, BOOL protected_content,
+                          PlaybackTrack track, IMFTopology **topology)
 {
     CreateTopologyFn create_topology = (CreateTopologyFn)GetProcAddress(foundation, "MFCreateTopology");
     CreateNodeFn create_node = (CreateNodeFn)GetProcAddress(foundation, "MFCreateTopologyNode");
     RequireProtectedFn require_protected = (RequireProtectedFn)GetProcAddress(foundation, "MFRequireProtectedEnvironment");
-    CreateRendererFn create_renderer = (CreateRendererFn)GetProcAddress(foundation, "MFCreateVideoRendererActivate");
-    if (!create_topology || !create_node || !require_protected || !create_renderer)
+    if (!create_topology || !create_node || !require_protected)
         return Record(L"TOPOLOGY_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
 
     BOOL ok = FALSE;
     IMFPresentationDescriptor *descriptor = NULL;
-    IMFStreamDescriptor *video = NULL;
+    IMFStreamDescriptor *stream = NULL;
     IMFActivate *renderer = NULL;
     IMFTopologyNode *input = NULL, *output = NULL;
-    if (!Require(L"VIDEO_PRESENTATION", IMFMediaSource_CreatePresentationDescriptor(source, &descriptor)))
+    if (!Require(L"SOURCE_PRESENTATION", IMFMediaSource_CreatePresentationDescriptor(source, &descriptor)))
         goto done;
-    if (!Record(L"SELECT_VIDEO_STREAM", SelectVideo(descriptor, &video))) goto done;
-    const WCHAR *stage = protected_content ? L"VIDEO_REQUIRES_PMP" : L"VERIFY_CLEAR_VIDEO";
+    const BOOL audio = track == AUDIO_TRACK;
+    const GUID *major_type = audio ? &MFMediaType_Audio : &MFMediaType_Video;
+    if (!Record(audio ? L"SELECT_AUDIO_STREAM" : L"SELECT_VIDEO_STREAM", SelectTrack(descriptor, major_type, &stream)))
+        goto done;
+    const WCHAR *stage = protected_content ? L"TRACK_REQUIRES_PMP" : L"VERIFY_CLEAR_TRACK";
     if (!CheckFixtureProtection(require_protected, descriptor, protected_content, stage)) goto done;
-    if (!Record(L"CREATE_VIDEO_RENDERER", create_renderer(window, &renderer))) goto done;
+    if (!CreateOutputRenderer(foundation, window, track, &renderer)) goto done;
     if (!Require(L"CREATE_TOPOLOGY", create_topology(topology))) goto done;
     if (!Require(L"CREATE_SOURCE_NODE", create_node(MF_TOPOLOGY_SOURCESTREAM_NODE, &input))) goto done;
     if (!Require(L"SET_SOURCE_NODE", IMFTopologyNode_SetUnknown(input, &MF_TOPONODE_SOURCE, (IUnknown *)source)))
@@ -277,19 +294,19 @@ static BOOL BuildVideoTopology(HMODULE foundation, HWND window, IMFMediaSource *
     if (!Require(L"SET_PRESENTATION", IMFTopologyNode_SetUnknown(input, &MF_TOPONODE_PRESENTATION_DESCRIPTOR,
                                                                 (IUnknown *)descriptor))) goto done;
     if (!Require(L"SET_STREAM_DESCRIPTOR", IMFTopologyNode_SetUnknown(input, &MF_TOPONODE_STREAM_DESCRIPTOR,
-                                                                    (IUnknown *)video))) goto done;
+                                                                    (IUnknown *)stream))) goto done;
     if (!Require(L"CREATE_RENDERER_NODE", create_node(MF_TOPOLOGY_OUTPUT_NODE, &output))) goto done;
     if (!Require(L"SET_RENDERER_NODE", IMFTopologyNode_SetObject(output, (IUnknown *)renderer))) goto done;
     if (!Require(L"SET_RENDERER_STREAM_ID", IMFTopologyNode_SetUINT32(output, &MF_TOPONODE_STREAMID, 0))) goto done;
     if (!Require(L"ADD_SOURCE_NODE", IMFTopology_AddNode(*topology, input))) goto done;
     if (!Require(L"ADD_RENDERER_NODE", IMFTopology_AddNode(*topology, output))) goto done;
-    ok = Record(L"CONNECT_VIDEO", IMFTopologyNode_ConnectOutput(input, 0, output, 0));
+    ok = Record(audio ? L"CONNECT_AUDIO" : L"CONNECT_VIDEO", IMFTopologyNode_ConnectOutput(input, 0, output, 0));
 
 done:
     if (output) IMFTopologyNode_Release(output);
     if (input) IMFTopologyNode_Release(input);
     if (renderer) IMFActivate_Release(renderer);
-    if (video) IMFStreamDescriptor_Release(video);
+    if (stream) IMFStreamDescriptor_Release(stream);
     if (descriptor) IMFPresentationDescriptor_Release(descriptor);
     return ok;
 }
@@ -414,7 +431,7 @@ static BOOL OpenSession(HMODULE platform, HMODULE foundation, SessionMode mode, 
     return ok;
 }
 
-static void RunProbe(const TestFixture *const *allowed, size_t allowed_count, SessionMode mode)
+static void RunProbe(const TestFixture *const *allowed, size_t allowed_count, SessionMode mode, PlaybackTrack track)
 {
     HMODULE platform = NULL, foundation = NULL;
     IMFMediaSource *source = NULL;
@@ -448,13 +465,13 @@ static void RunProbe(const TestFixture *const *allowed, size_t allowed_count, Se
             goto done;
     } else if (!ResolveFixture(platform, foundation, path, GetProcessHeap(), allowed, allowed_count, &source, &verified))
         goto done;
-    window = CreateVideoWindow(mode != STANDARD_SESSION);
-    if (!Record(L"VIDEO_WINDOW", window ? S_OK : LastErrorCode())) goto done;
+    window = CreatePlaybackWindow(mode != STANDARD_SESSION, track);
+    if (!Record(L"PLAYBACK_WINDOW", window ? S_OK : LastErrorCode())) goto done;
     if (mode == REMOTE_PMP_SESSION) {
         if (!OpenSession(platform, foundation, mode, &session)) goto done;
         if (!ResolveRemoteSource(foundation, session, path, &source)) goto done;
     }
-    if (!BuildVideoTopology(foundation, window, source, verified->protected_content, &topology)) goto done;
+    if (!BuildTopology(foundation, window, source, verified->protected_content, track, &topology)) goto done;
     if (!session && !OpenSession(platform, foundation, mode, &session)) goto done;
     if (!Record(L"SESSION_SUBMIT_TOPOLOGY", IMFMediaSession_SetTopology(session, 0, topology))) goto done;
     WatchSession(session);
@@ -551,10 +568,10 @@ static void RunClearComparison(void)
     }
 
     Append(L"\r\n[CLEAR_STANDARD_SESSION]\r\n");
-    RunProbe(allowed, ARRAYSIZE(allowed), STANDARD_SESSION);
+    RunProbe(allowed, ARRAYSIZE(allowed), STANDARD_SESSION, VIDEO_TRACK);
     if (!cancelled) {
         Append(L"\r\n[CLEAR_PMP_SESSION]\r\n");
-        RunProbe(allowed, ARRAYSIZE(allowed), LOCAL_PMP_SESSION);
+        RunProbe(allowed, ARRAYSIZE(allowed), LOCAL_PMP_SESSION, VIDEO_TRACK);
     }
     if (temporary && !DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
 }
@@ -567,25 +584,50 @@ static void RunProtectedCheck(void)
                              MB_YESNOCANCEL | MB_ICONQUESTION);
     if (answer == IDYES) {
         if (PrepareFixture(L"test.playready.microsoft.com", &tears_fixture, tears_parts, ARRAYSIZE(tears_parts))) {
-            RunProbe(allowed, ARRAYSIZE(allowed), LOCAL_PMP_SESSION);
+            RunProbe(allowed, ARRAYSIZE(allowed), LOCAL_PMP_SESSION, VIDEO_TRACK);
             if (!DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
         }
     } else if (answer == IDNO) {
         HRESULT hr = PickSample(FALSE);
-        if (hr != S_FALSE && Record(L"PICK_FIXTURE", hr)) RunProbe(allowed, ARRAYSIZE(allowed), LOCAL_PMP_SESSION);
+        if (hr != S_FALSE && Record(L"PICK_FIXTURE", hr))
+            RunProbe(allowed, ARRAYSIZE(allowed), LOCAL_PMP_SESSION, VIDEO_TRACK);
     }
 }
 
-void WINAPI PmpTopologyEntry(void)
+static void RunRemoteAudioAndClear(void)
 {
-    int answer = MessageBoxW(NULL, L"Microsoft CENC 시험 영상(약 30KB)을 보호 프로세스 안에서 열까요?\r\n"
-                                  L"이전 대조 시험을 실행하려면 ‘아니요’를 누르세요.", title,
+    Append(L"[REMOTE_PMP_CLEAR_VIDEO]\r\n");
+    const TestFixture *const clear[] = { &lady_washington_fixture };
+    if (PrepareFixture(L"raw.githubusercontent.com", &lady_washington_fixture,
+                       lady_washington_parts, ARRAYSIZE(lady_washington_parts))) {
+        RunProbe(clear, ARRAYSIZE(clear), REMOTE_PMP_SESSION, VIDEO_TRACK);
+        if (!DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
+    } else {
+        HRESULT hr = PickSample(TRUE);
+        if (hr != S_FALSE && Record(L"PICK_LOCAL_CLEAR_FIXTURE", hr))
+            RunProbe(clear, ARRAYSIZE(clear), REMOTE_PMP_SESSION, VIDEO_TRACK);
+    }
+
+    if (cancelled) return;
+    Append(L"\r\n[REMOTE_PMP_CENC_AUDIO]\r\n");
+    const TestFixture *const audio[] = { &tears_audio_fixture };
+    if (PrepareFixture(L"test.playready.microsoft.com", &tears_audio_fixture,
+                       tears_audio_parts, ARRAYSIZE(tears_audio_parts))) {
+        RunProbe(audio, ARRAYSIZE(audio), REMOTE_PMP_SESSION, AUDIO_TRACK);
+        if (!DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
+    }
+}
+
+static void RunPreviousTests(void)
+{
+    int answer = MessageBoxW(NULL, L"이전 CENC 보호 영상 시험을 실행할까요?\r\n"
+                                  L"다른 대조 시험을 실행하려면 ‘아니요’를 누르세요.", title,
                              MB_YESNOCANCEL | MB_ICONQUESTION);
     if (answer == IDYES) {
         const TestFixture *const allowed[] = { &tears_fixture };
         Append(L"[REMOTE_PMP_CENC]\r\n");
         if (PrepareFixture(L"test.playready.microsoft.com", &tears_fixture, tears_parts, ARRAYSIZE(tears_parts))) {
-            RunProbe(allowed, ARRAYSIZE(allowed), REMOTE_PMP_SESSION);
+            RunProbe(allowed, ARRAYSIZE(allowed), REMOTE_PMP_SESSION, VIDEO_TRACK);
             if (!DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
         }
     } else if (answer == IDNO) {
@@ -595,6 +637,15 @@ void WINAPI PmpTopologyEntry(void)
         if (control == IDYES) RunClearComparison();
         else if (control == IDNO) RunProtectedCheck();
     }
+}
+
+void WINAPI PmpTopologyEntry(void)
+{
+    int answer = MessageBoxW(NULL, L"보호 프로세스에서 비보호 영상과 보호 AAC 음성을 차례로 시험할까요?\r\n"
+                                  L"이전 시험을 실행하려면 ‘아니요’를 누르세요.", title,
+                             MB_YESNOCANCEL | MB_ICONQUESTION);
+    if (answer == IDYES) RunRemoteAudioAndClear();
+    else if (answer == IDNO) RunPreviousTests();
     if (!report_length) ExitProcess(0);
     Append(L"\r\nCtrl+C로 진단 결과를 복사할 수 있습니다.");
     MessageBoxW(NULL, report, title, MB_OK | MB_ICONINFORMATION);

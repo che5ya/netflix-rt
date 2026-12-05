@@ -11,7 +11,8 @@
 | Windows 보호 세션 생성·종료 | PASS (사용자 기기) | `PMP_CREATE`와 `PMP_SHUTDOWN` 모두 `S_OK`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
 | Windows 8.1 PlayReady 소스 호환성 | PASS (사용자 기기) | Microsoft 공식 샘플에서 `PLAYREADY_TYPE: YES`, `SOURCE_PROTECTION: REQUIRED`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
 | 비보호 영상의 일반/PMP 세션 시작 | PASS (사용자 기기 로그) | Lady Washington의 일반 및 보호 세션에서 토폴로지 준비와 시작 이벤트 확인 |
-| 공식 테스트 라이선스 수락 | 보호 프로세스 소스 시험 대기 | SuperSpeedway와 Tears of Steel의 보호 토폴로지에서 `0xC00D36C4`가 발생했다. 같은 CENC 파일을 PMP 프로세스 안에서 여는 진단을 추가했다. [시험 안내](DESKTOP_PMP_TOPOLOGY_TEST.md) |
+| 보호 프로세스 CENC 영상 소스 | PASS (소스 해석) | 사용자 RT에서 PMP 내부 리졸버로 Tears of Steel을 열었다. 후속 영상 토폴로지 설정에서 `0x8000FFFF` 발생 |
+| 공식 테스트 라이선스 수락 | 보호 프로세스 출력 대조 시험 대기 | PMP 내부 리졸버로 비보호 영상과 보호 AAC를 별도 세션에서 시험한다. [시험 안내](DESKTOP_PMP_TOPOLOGY_TEST.md) |
 | RT_DRM_VERIFIED | NOT_RUN | 정상 라이선스와 실제 보호 영상·음성 출력 시험 전 |
 | NETFLIX_PLAYBACK_VERIFIED | BLOCKED | M4 미통과, 서비스 구현 없음 |
 

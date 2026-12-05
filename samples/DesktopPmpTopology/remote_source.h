@@ -25,23 +25,28 @@ struct PmpHost { const PmpHostVtbl *lpVtbl; };
 
 typedef HRESULT (WINAPI *GetServiceFn)(IUnknown *, REFGUID, REFIID, void **);
 
-static SRWLOCK resolve_lock = SRWLOCK_INIT;
-static LONG resolve_refs = 1;
-static BOOL accepting_resolve, resolve_complete;
-static IStream *resolver_packet, *source_packet;
-static HRESULT resolve_status;
-static const WCHAR *resolve_stage;
+typedef struct {
+    IMFAsyncCallback callback;
+    LONG refs;
+    SRWLOCK lock;
+    BOOL accepting, complete;
+    IStream *resolver_packet, *source_packet;
+    HRESULT status;
+    const WCHAR *stage;
+} ResolveRequest;
 
 static ULONG STDMETHODCALLTYPE ResolveAddRef(IMFAsyncCallback *self)
 {
-    (void)self;
-    return (ULONG)InterlockedIncrement(&resolve_refs);
+    ResolveRequest *request = (ResolveRequest *)self;
+    return (ULONG)InterlockedIncrement(&request->refs);
 }
 
 static ULONG STDMETHODCALLTYPE ResolveRelease(IMFAsyncCallback *self)
 {
-    (void)self;
-    return (ULONG)InterlockedDecrement(&resolve_refs);
+    ResolveRequest *request = (ResolveRequest *)self;
+    ULONG refs = (ULONG)InterlockedDecrement(&request->refs);
+    if (!refs) HeapFree(GetProcessHeap(), 0, request);
+    return refs;
 }
 
 static HRESULT STDMETHODCALLTYPE ResolveQuery(IMFAsyncCallback *self, REFIID iid, void **object)
@@ -73,11 +78,11 @@ static void DiscardPacket(IStream *packet, REFIID iid)
 
 static HRESULT STDMETHODCALLTYPE ResolveInvoke(IMFAsyncCallback *self, IMFAsyncResult *result)
 {
-    (void)self;
-    AcquireSRWLockExclusive(&resolve_lock);
-    IStream *resolver_stream = resolver_packet;
-    resolver_packet = NULL;
-    ReleaseSRWLockExclusive(&resolve_lock);
+    ResolveRequest *request = (ResolveRequest *)self;
+    AcquireSRWLockExclusive(&request->lock);
+    IStream *resolver_stream = request->resolver_packet;
+    request->resolver_packet = NULL;
+    ReleaseSRWLockExclusive(&request->lock);
     if (!resolver_stream) return S_OK;
 
     IMFSourceResolver *resolver = NULL;
@@ -99,15 +104,15 @@ static HRESULT STDMETHODCALLTYPE ResolveInvoke(IMFAsyncCallback *self, IMFAsyncR
     }
     if (object) IUnknown_Release(object);
 
-    AcquireSRWLockExclusive(&resolve_lock);
-    if (accepting_resolve) {
-        resolve_stage = stage;
-        resolve_status = hr;
-        resolve_complete = TRUE;
-        source_packet = source_stream;
+    AcquireSRWLockExclusive(&request->lock);
+    if (request->accepting) {
+        request->stage = stage;
+        request->status = hr;
+        request->complete = TRUE;
+        request->source_packet = source_stream;
         source_stream = NULL;
     }
-    ReleaseSRWLockExclusive(&resolve_lock);
+    ReleaseSRWLockExclusive(&request->lock);
     DiscardPacket(source_stream, &IID_IMFMediaSource);
     return S_OK;
 }
@@ -115,19 +120,18 @@ static HRESULT STDMETHODCALLTYPE ResolveInvoke(IMFAsyncCallback *self, IMFAsyncR
 static IMFAsyncCallbackVtbl resolve_vtable = {
     ResolveQuery, ResolveAddRef, ResolveRelease, ResolveParameters, ResolveInvoke
 };
-static IMFAsyncCallback resolve_callback = { &resolve_vtable };
 
-static BOOL WaitForRemoteSource(IMFMediaSource **source, BOOL *completed)
+static BOOL WaitForRemoteSource(ResolveRequest *request, IMFMediaSource **source, BOOL *completed)
 {
     DWORD start = GetTickCount();
     while (!cancelled) {
-        AcquireSRWLockExclusive(&resolve_lock);
-        *completed = resolve_complete;
-        IStream *packet = source_packet;
-        source_packet = NULL;
-        HRESULT hr = resolve_status;
-        const WCHAR *stage = resolve_stage;
-        ReleaseSRWLockExclusive(&resolve_lock);
+        AcquireSRWLockExclusive(&request->lock);
+        *completed = request->complete;
+        IStream *packet = request->source_packet;
+        request->source_packet = NULL;
+        HRESULT hr = request->status;
+        const WCHAR *stage = request->stage;
+        ReleaseSRWLockExclusive(&request->lock);
 
         if (*completed) {
             if (!Record(stage, hr)) return FALSE;
@@ -149,6 +153,7 @@ static BOOL ResolveRemoteSource(HMODULE foundation, IMFMediaSession *session, co
     PmpHost *host = NULL;
     IMFSourceResolver *resolver = NULL;
     IUnknown *cookie = NULL;
+    ResolveRequest *request = NULL;
     BOOL ok = FALSE, completed = FALSE, begun = FALSE;
     HRESULT hr = get_service((IUnknown *)session, &pmp_service, &pmp_host_id, (void **)&host);
     if (!Record(L"GET_PMP_HOST", SUCCEEDED(hr) && !host ? E_UNEXPECTED : hr)) goto done;
@@ -156,30 +161,35 @@ static BOOL ResolveRemoteSource(HMODULE foundation, IMFMediaSession *session, co
                                           (void **)&resolver);
     if (!Record(L"CREATE_PMP_RESOLVER", SUCCEEDED(hr) && !resolver ? E_UNEXPECTED : hr)) goto done;
 
-    IStream *packet = NULL;
-    hr = CoMarshalInterThreadInterfaceInStream(&IID_IMFSourceResolver, (IUnknown *)resolver, &packet);
-    if (!Require(L"MARSHAL_PMP_RESOLVER", SUCCEEDED(hr) && !packet ? E_UNEXPECTED : hr)) goto done;
-    AcquireSRWLockExclusive(&resolve_lock);
-    accepting_resolve = TRUE;
-    resolve_complete = FALSE;
-    resolver_packet = packet;
-    ReleaseSRWLockExclusive(&resolve_lock);
+    request = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(*request));
+    if (!Require(L"PMP_RESOLVE_REQUEST", request ? S_OK : E_OUTOFMEMORY)) goto done;
+    request->callback.lpVtbl = &resolve_vtable;
+    request->refs = 1;
+    InitializeSRWLock(&request->lock);
+    hr = CoMarshalInterThreadInterfaceInStream(&IID_IMFSourceResolver, (IUnknown *)resolver,
+                                               &request->resolver_packet);
+    if (!Require(L"MARSHAL_PMP_RESOLVER", SUCCEEDED(hr) && !request->resolver_packet ? E_UNEXPECTED : hr))
+        goto done;
+    request->accepting = TRUE;
     hr = IMFSourceResolver_BeginCreateObjectFromURL(resolver, path, MF_RESOLUTION_MEDIASOURCE, NULL,
-                                                    &cookie, &resolve_callback, NULL);
+                                                    &cookie, &request->callback, NULL);
     begun = Record(L"BEGIN_PMP_RESOLVE", hr);
-    if (begun) ok = WaitForRemoteSource(source, &completed);
+    if (begun) ok = WaitForRemoteSource(request, source, &completed);
 
 done:
-    AcquireSRWLockExclusive(&resolve_lock);
-    accepting_resolve = FALSE;
-    IStream *unused_resolver = resolver_packet, *unused_source = source_packet;
-    resolver_packet = NULL;
-    source_packet = NULL;
-    ReleaseSRWLockExclusive(&resolve_lock);
-    if (begun && !completed && cookie)
-        Record(L"CANCEL_PMP_RESOLVE", IMFSourceResolver_CancelObjectCreation(resolver, cookie));
-    DiscardPacket(unused_resolver, &IID_IMFSourceResolver);
-    DiscardPacket(unused_source, &IID_IMFMediaSource);
+    if (request) {
+        AcquireSRWLockExclusive(&request->lock);
+        request->accepting = FALSE;
+        IStream *unused_resolver = request->resolver_packet, *unused_source = request->source_packet;
+        request->resolver_packet = NULL;
+        request->source_packet = NULL;
+        ReleaseSRWLockExclusive(&request->lock);
+        if (begun && !completed && cookie)
+            Record(L"CANCEL_PMP_RESOLVE", IMFSourceResolver_CancelObjectCreation(resolver, cookie));
+        DiscardPacket(unused_resolver, &IID_IMFSourceResolver);
+        DiscardPacket(unused_source, &IID_IMFMediaSource);
+        IMFAsyncCallback_Release(&request->callback);
+    }
     if (cookie) IUnknown_Release(cookie);
     if (resolver) IMFSourceResolver_Release(resolver);
     if (host) host->lpVtbl->Release(host);

@@ -1,5 +1,5 @@
 {
-  "kernel32.dll": ["AcquireSRWLockExclusive", "CloseHandle", "CreateFileW", "DeleteFileW", "ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetLastError", "GetModuleHandleW", "GetProcAddress", "GetProcessHeap", "GetTempPathW", "GetTickCount", "HeapAlloc", "HeapFree", "LoadLibraryExW", "ReleaseSRWLockExclusive", "WriteFile"],
+  "kernel32.dll": ["AcquireSRWLockExclusive", "CloseHandle", "CreateFileW", "DeleteFileW", "ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetLastError", "GetModuleHandleW", "GetProcAddress", "GetProcessHeap", "GetTempPathW", "GetTickCount", "HeapAlloc", "HeapFree", "InitializeSRWLock", "LoadLibraryExW", "ReleaseSRWLockExclusive", "WriteFile"],
   "user32.dll": ["CreateWindowExW", "DefWindowProcW", "DestroyWindow", "DispatchMessageW", "LoadCursorW", "MessageBoxW", "MsgWaitForMultipleObjectsEx", "PeekMessageW", "RegisterClassExW", "ShowWindow", "TranslateMessage"],
   "ole32.dll": ["CoCreateGuid", "CoGetInterfaceAndReleaseStream", "CoInitializeEx", "CoMarshalInterThreadInterfaceInStream", "CoUninitialize", "StringFromGUID2"],
   "comdlg32.dll": ["CommDlgExtendedError", "GetOpenFileNameW"],

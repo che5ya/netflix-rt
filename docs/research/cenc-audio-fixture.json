@@ -1,0 +1,38 @@
+{
+  "name": "Tears of Steel AAC, Microsoft PlayReady 2.0+",
+  "reference": "https://learn.microsoft.com/playready/advanced/testcontent/playready-2x-test-content",
+  "manifest": "https://test.playready.microsoft.com/media/profficialsite/tearsofsteel_4k.ism/manifest.mpd",
+  "representation": "5_A_aac_UND_2_128_1",
+  "bitrate": 128003,
+  "codec": "mp4a.40.2",
+  "sample_rate": 48000,
+  "channels": 2,
+  "encryption": "CENC AES-CTR",
+  "playready_header": "4.0.0.0",
+  "duration_seconds": 6.016,
+  "parts_in_file_order": [
+    {
+      "url": "https://test.playready.microsoft.com/media/profficialsite/tearsofsteel_4k.ism/QualityLevels(128003)/Fragments(aac_UND_2_128=i,format=mpd-time-csf)",
+      "bytes": 1818,
+      "sha256": "e80a4ea982c15daf5a66dc5c67ddd0f03a36206d5c6ec5291f991d4215c49cf0"
+    },
+    {
+      "url": "https://test.playready.microsoft.com/media/profficialsite/tearsofsteel_4k.ism/QualityLevels(128003)/Fragments(aac_UND_2_128=0,format=mpd-time-csf)",
+      "bytes": 34271,
+      "sha256": "daf62fe07ecb247cead2c2b516ed0b4eccc630db1983c41dceb232631a1d46b8"
+    },
+    {
+      "url": "https://test.playready.microsoft.com/media/profficialsite/tearsofsteel_4k.ism/QualityLevels(128003)/Fragments(aac_UND_2_128=20053333,format=mpd-time-csf)",
+      "bytes": 33600,
+      "sha256": "a6051d273d4feede2cf913790f8b7c25c120fdd6bd58d7524e8c42b6e9c9baa7"
+    },
+    {
+      "url": "https://test.playready.microsoft.com/media/profficialsite/tearsofsteel_4k.ism/QualityLevels(128003)/Fragments(aac_UND_2_128=40106666,format=mpd-time-csf)",
+      "bytes": 33978,
+      "sha256": "feadb26225dad151088ba91e3be409120ef1495c270b1932a56e34bdcd096720"
+    }
+  ],
+  "concatenated_bytes": 103667,
+  "concatenated_sha256": "7bc629845d06b966fcbd5d8362a2e9ac3429eadbe1cbfb1a8e67984ac67c5125",
+  "inspection": "HTTPS 200 for four assets. MPD, ISO BMFF boxes and ffprobe container metadata identify an encrypted AAC-LC track. No license acquisition or playback was performed."
+}
