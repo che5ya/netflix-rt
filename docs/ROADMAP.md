@@ -4,7 +4,7 @@
 
 | 순서 | 상태 | 완료 기준 |
 |---|---|---|
-| D0 native 빌드 | 로컬 PE 검사 PASS, Linux CI 확인 예정 | 고정 도구·EXE·검사 보고·체크섬 |
+| D0 native 빌드 | Cloud + Linux CI PASS, 동일 EXE SHA-256 확인 | 고정 도구·EXE·검사 보고·체크섬 |
 | D1 기기 창 실행 | NOT_RUN | Windows RT 8.1에서 창·구성요소 버튼·닫기 관찰 |
 | D2 일반 미디어 | 대기 | 확인된 desktop 미디어 API로 공식 비보호 H.264/AAC 화면·음성 |
 | D3 보호 경로 가능성 | BLOCKED | 정상 ARM desktop PlayReady/보호 경로와 배포 조건을 독립 입증 |

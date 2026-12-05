@@ -14,9 +14,18 @@
 - 결과 ZIP: `artifacts/desktop-probe/NetflixRT-DesktopProbe-ARM32.zip`. README/보고/체크섬/고지를 함께 전달한다.
 - `desktop-probe.yml`은 수동 Linux CI. 기존 Windows Store 워크플로 3개는 `archive/store-ci/*.disabled`로 이동했으며 재실행하지 않는다.
 
+## 완료한 Linux CI 검증
+
+- run **47459224008** 성공: https://github.com/che5ya/NetflixRT/actions/runs/47459224008
+- 소스 `6e5907782c2813cbad622c1bd39e8b0fa052bf4b`, clean checkout. 2026-12-05 10:07:25~10:07:45 KST, job 20초. 도구 fresh 다운로드/해시/추출 11초, 앱 build 및 검증·6개 테스트·업로드 모두 성공.
+- Cloud local EXE와 CI EXE의 SHA-256 `f0213ebade1f6b10f10adfe6390613603fae983bd857465baeafbaabc7b33b16` 일치. 코드/리소스가 같은 빌드의 byte 재현성을 확인했다.
+- GitHub artifact **15905722199**, `NetflixRT-DesktopProbe-ARM32-47459224008`, ZIP 9,945 bytes, 7일 보관. local ZIP은 다른 ZIP 메타데이터/보고 형식 때문에 9,795 bytes이며 내부 EXE checksum은 동일하다.
+- `docs/research/desktop-build-ci.json`에 API/Check annotation 증거를 저장했다. `llvm-readobj`로도 ARMNT, 32bit, OS/subsystem 6.3, GUI, ARM exception table, CLR 없음, 세 system DLL을 별도로 읽었다.
+- 실행 중인 Store 빌드는 시작하지 않았다. Windows/VS 설치 재시도는 필요 없다.
+
 ## 다음 게이트
 
-1. 새로운 Linux CI의 fresh 설치/빌드 결과 및 local EXE와 checksum 일치를 기록한다.
+1. Linux cross-build/검사/업로드 게이트는 완료했다. 새 코드 변경이 없으면 같은 검사를 반복할 필요가 없다.
 2. 사용자가 기존 Windows RT 8.1 기기에서 EXE 창·구성요소 결과·닫기를 확인한다. 장치 서명/부팅/정책을 수정하는 도구는 만들거나 실행하지 않는다.
 3. 관찰된 desktop 미디어 구성요소를 바탕으로 공식 비보호 영상 재생을 구현한다.
 4. Store용 PlayReady SDK를 desktop에서 그대로 쓸 수 있다고 가정하지 않는다. 정상 ARM desktop 보호 경로가 입증되지 않으면 DRM/Netflix는 BLOCKED다.
