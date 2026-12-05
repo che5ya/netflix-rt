@@ -66,6 +66,8 @@ PlayReady 호환성 진단 CI는 소스 `089ffc2db9d4f1df3438aacdd8d35a172e86d0c
 
 다섯 번째 테스트 라이선스 진단 CI는 소스 `9768e594736f339f8115fedccdfcb41859a906b6`에서 ARM32 빌드, 대상 검사 6개와 ZIP 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `e89a6e6e8298ac56ab5e7c892279f815e0afc72839f0788b0d5b54f197ce0a67`로 일치했다. `bash scripts/test-host.sh`는 14개 통과했다. 사용자 기기에서 `RESOLVED_SOURCE_HANDOFF` 성공과 후속 Media Engine 오류를 관찰했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47540957481) · [테스트 라이선스 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47540957481/artifacts/15941323198)
 
+보호 영상 세션 진단 CI는 소스 `471639910b8cfa7879499c1f79a0bbdd538f376d`에서 ARM32 빌드와 대상 검사 6개, ZIP 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `38c8d16858d70e72f3ec778f03b5dae54013525a2916e6cc18eb4ce62452bc98`로 일치했다. `bash scripts/test-host.sh` 14개 통과. 보호 토폴로지와 활성화 요청을 기기에서 확인할 차례다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47543843002) · [보호 영상 세션 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47543843002/artifacts/15942523876)
+
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
 
 2026-12-05 사용자가 저장소를 `che5ya/netflix-rt`로 rename하고 Public으로 변경했다. API에서 동일 repository ID와 `private=false`, 기본 branch `main`, 쓰기 권한을 확인했다. origin은 `https://github.com/che5ya/netflix-rt.git`로 갱신했고 checkout 경로는 `/workspace/NetflixRT`다. 현재 문서·다운로드 링크도 새 주소로 갱신했다. 과거 보고의 이전 이름/private 표시는 당시 기록이다.
