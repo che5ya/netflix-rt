@@ -38,6 +38,8 @@
 
 ## 다음 게이트
 
+사용자 Surface RT에서 ARM32 데스크톱 실행과 비보호 MP4의 영상·음성 재생을 확인했다. 현재 데스크톱 보호 재생 경로는 공식 PlayReady 샘플의 보호 경로 검증에서 멈췄다. 라이선스 수락 및 보호 재생은 확인되지 않아 Netflix 단계는 보류한다. [로드맵](ROADMAP.md)
+
 1. Linux cross-build/검사/업로드 게이트는 완료했다. 새 코드 변경이 없으면 같은 검사를 반복할 필요가 없다.
 2. 사용자의 Windows RT 8.1 기기에서 EXE 창과 구성요소 진단을 확인했다. 종료 동작은 다음 기기 시험에서 함께 확인할 수 있다.
 3. **2026-12-05 KST, 비보호 재생 PASS.** 사용자가 `NetflixRT.DesktopMedia.exe`에서 공식 샘플 영상이 잘 재생되고 음성이 들린다고 보고했다. 원본에는 `eng`(기본), `hin`, `zho`, `pol` AAC 트랙이 있다. 사용자는 중국어처럼 들렸다고 보고했으며 선택된 트랙, 일시정지·재개·중지·종료 동작은 미확인이다. [재생 시험 안내](DESKTOP_MEDIA_TEST.md)
@@ -56,6 +58,7 @@
 16. **2026-12-06 KST, 보호 프로세스 내부 소스 시험에서 비보호 영상과 보호 AAC가 같은 오류.** `REMOTE_PMP_CLEAR_VIDEO` 및 `REMOTE_PMP_CENC_AUDIO`는 다운로드와 해시 검증, `REMOTE_RESOLVE_MEDIA_SOURCE`, `UNMARSHAL_PMP_SOURCE`, 해당 렌더러 생성과 토폴로지 제출에 성공했다. 두 세션 모두 후속 `MESessionTopologySet`이 `0x8000FFFF`를 보고했다. 토폴로지 준비, 세션 시작 및 콘텐츠 활성화 요청은 두 로그 구간에 기록되지 않았다. 이 결과는 시험한 원격 소스 경로의 실패가 보호 영상이나 EVR에만 국한되지 않음을 보여 준다. 다음 진단은 공식 Tears of Steel의 원본 CENC 초기화 데이터로 키 세션을 직접 열고 STA 메시지 루프에서 요청을 기다린다. [테스트 라이선스 시험](DESKTOP_LICENSE_TEST.md)
 17. **2026-12-06 KST, CENC 원본 초기화 데이터로 키 세션 생성 후 요청 대기 시간 초과.** `DOWNLOAD_VERIFIED_CENC_INIT`, `CREATE_MEDIA_KEYS`, `CREATE_KEY_SESSION`은 `S_OK`였다. `WAIT_LICENSE_CHALLENGE`에서 `0x800705B4`를 받았다. Microsoft 테스트 서버로 라이선스 POST를 보내기 전 단계다. 새 진단은 Windows 8.1의 Media Source Extensions에 같은 샘플의 초기화 조각과 영상 조각 3개를 추가하고, 스트리밍 버퍼와 `NeedKey` 콜백을 구분하여 기록한다. [CENC 스트리밍 시험](DESKTOP_LICENSE_TEST.md)
 18. **2026-12-06 KST, CENC 스트리밍 초기화 중 보호 경로 검증 오류.** `CREATE_MSE_SOURCE`, `MSE_WAIT_SOURCE_OPEN`, `MSE_ADD_VIDEO_BUFFER`, `MSE_APPEND_INITIALIZATION`은 `S_OK`였다. 초기화 조각 제출 뒤 첫 `OnUpdateEnd`를 기다리는 도중 `MEDIA_ENGINE_ERROR 0x00000004`와 `MEDIA_ENGINE_HRESULT 0xC00D715B`가 기록됐다. SDK는 오류를 `MF_E_TOPOLOGY_VERIFICATION_FAILED`로 정의한다. `MSE_NEED_KEY_OBSERVED 0x00000001`은 키 콜백을 받지 않았음을 뜻한다. 새 빌드는 같은 조각을 사용하고 엔진 생성 플래그에 문서화된 `MF_MEDIA_ENGINE_USE_PMP_FOR_ALL_CONTENT`를 추가한다. [SDK 오류 정의](https://github.com/microsoft/win32metadata/blob/d31cac6680cadbaf39045301128048baccec92d2/generation/WinSDK/RecompiledIdlHeaders/um/Mferror.h#L2572-L2578) · [Microsoft 보호 옵션](https://learn.microsoft.com/windows/win32/api/mfmediaengine/ne-mfmediaengine-mf_media_engine_protection_flags)
+19. **2026-12-06 KST, 엔진 생성 시 PMP를 지정해도 같은 보호 경로 오류.** 같은 Microsoft CENC 조각으로 기본 `0x01`과 PMP를 추가한 `0x03` 설정을 비교했다. 새 실기기 로그에서 `MEDIA_ENGINE_PROTECTION_FLAGS 0x00000003`, 엔진 생성, 소스 연결, 스트리밍 버퍼 생성과 초기화 조각 제출 성공을 확인했다. 조각 처리 중 다시 `MF_E_TOPOLOGY_VERIFICATION_FAILED`(`0xC00D715B`)가 발생했다. `MSE_NEED_KEY_OBSERVED 0x00000001`로 키 요청 콜백을 받지 못했고 앱의 라이선스 요청 단계에 도달하지 못했다. 실패한 구성 요소는 이 오류만으로 특정할 수 없다. [비교 시험 안내](DESKTOP_LICENSE_TEST.md)
 
 재생 진단 CI는 소스 `12b7617f1a3bcb1f66f6db99e5dab3c71e12e356`에서 ARM32 빌드·PE 검사·대상 검사 6개·아티팩트 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `0548f86cd9ef664af64efc7bcd7869ad7a80c55fb900d60182deeb903e591dde`로 일치했다. 사용자 보고로 `RT_MEDIA_VERIFIED`를 영상·음성 출력 기준 PASS로 기록했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47497635819) · [재생 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47497635819/artifacts/15922403983)
 
@@ -87,7 +90,7 @@ CENC Init Data CI는 소스 `a13a82f84d9b6ab2557110798e2f68a3c42ed5bd`에서 ARM
 
 CENC Stream CI는 소스 `0666e821f87fa4f6a8e31bcd0517caa03fbf0e35`에서 ARM32 빌드, 메시지 형식 검사, 대상 검사 6개 및 ZIP 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `1ab636bd534273e2224ffd9c33642d1b5031f2627920b4c40ebf3bc4b385b63c`로 일치했다. 호스트 테스트 14개가 통과했다. 실기기에서 스트리밍 버퍼 생성 후 첫 조각 처리 중 보호 경로 검증 오류를 확인했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47551714531) · [CENC Stream 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47551714531/artifacts/15945523913)
 
-CENC PMP CI는 소스 `f4b436add8b43249b77d6d6f38f8dc80b735da3e`에서 ARM32 빌드, 메시지 형식 검사, 대상 검사 6개 및 ZIP 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `4cb2b9ad4167c5a55d6b6d90a3a4044fb225157381d2b9d17f937c4caa184eae`로 일치했다. `bash scripts/test-host.sh`의 14개 테스트가 통과했다. 조합 플래그 `0x00000003`과 첫 조각 처리 결과는 실기기 시험 대기 중이다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47552823257) · [CENC PMP 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47552823257/artifacts/15946656888)
+CENC PMP CI는 소스 `f4b436add8b43249b77d6d6f38f8dc80b735da3e`에서 ARM32 빌드, 메시지 형식 검사, 대상 검사 6개 및 ZIP 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `4cb2b9ad4167c5a55d6b6d90a3a4044fb225157381d2b9d17f937c4caa184eae`로 일치했다. `bash scripts/test-host.sh`의 14개 테스트가 통과했다. 실기기에서 조합 플래그 `0x00000003`을 확인했고 첫 조각 처리 중 기본 설정과 같은 오류를 관찰했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47552823257) · [CENC PMP 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47552823257/artifacts/15946656888)
 
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
 

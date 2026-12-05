@@ -18,7 +18,8 @@ Windows RT 8.1 / ARM32의 Surface RT에서 네이티브 미디어 앱의 가능�
 | 비보호 영상 | PASS — 사용자 Surface RT에서 공식 H.264/AAC MP4의 영상과 음성 출력 확인 |
 | Windows 보호 미디어 세션 | PASS — 사용자 Surface RT에서 보호 세션 생성·종료 성공 |
 | PlayReady 소스 호환성 | PASS — 사용자 Surface RT에서 H.264/AAC 지원 조회와 보호 파일 인식 확인 |
-| PlayReady 라이선스 및 보호 재생 | CENC 스트리밍의 초기화 조각 처리 중 보호 경로 검증 오류 `0xC00D715B`. 보호 경로를 엔진 생성 시부터 지정하는 대조 시험 대기 |
+| PlayReady 라이선스 및 보호 재생 | BLOCKED. 사용자 Surface RT에서 기본 설정과 엔진 생성 시 PMP를 지정한 설정 모두 초기화 조각 처리 중 `0xC00D715B`로 중단. 키 요청 콜백 미수신 |
+| Netflix 재생 | 보류. 공식 PlayReady 시험 콘텐츠의 라이선스 수락과 보호 재생 확인이 선행되어야 함 |
 | 기존 APPX 경로 | 보관됨. 패키지 생성 로그는 있었으나 후처리 지연으로 취소했으며 현재 목표에서 제외 |
 
 비보호 재생 시험에 사용한 빌드와 절차를 다시 확인할 수 있다. [ARM32 재생 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47497635819/artifacts/15922403983) · [Surface RT 재생 시험 안내](docs/DESKTOP_MEDIA_TEST.md)
