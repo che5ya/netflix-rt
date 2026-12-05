@@ -61,3 +61,5 @@ MFPlay의 Windows 데스크톱 API 문서와 ARM용 MinGW 헤더에서 호출 �
 `python3 scripts/build-desktop.py --pmp`로 ARM32 EXE를 빌드하고 `python3 tests/DesktopBinary/check_rejections.py --pmp`로 대상 형식을 검사한다. 보호 세션 생성 API와 종료 호출은 MinGW ARM의 `mfidl.h` 선언 및 Microsoft 공식 문서에 맞췄다. 2026-12-05 사용자 기기에서 보호 세션 생성과 종료가 성공했다. [시험 안내](DESKTOP_PMP_TEST.md)
 
 `python3 scripts/build-desktop.py --playready`는 데스크톱 Media Engine의 `IsTypeSupported`와 원본 보호 파일에 대한 `MFRequireProtectedEnvironment`를 실행하는 ARM32 EXE를 빌드한다. `python3 tests/DesktopBinary/check_rejections.py --playready`로 대상 형식을 검사한다. Microsoft API 문서와 ARM 헤더에서 클래스와 함수 선언을 확인했다. [PlayReady 호환성 시험](DESKTOP_PLAYREADY_TEST.md)
+
+`python3 scripts/build-desktop.py --license`는 Windows 8.1의 `IMFMediaKeys`와 `IMFMediaKeySession`으로 공식 시험 라이선스를 교환하는 ARM32 EXE를 빌드한다. 출처와 SHA-256이 고정된 단일 샘플만 허용한다. WinHTTP로 Microsoft 공식 테스트 서버에 TLS 1.2 연결을 사용하며, 서버가 보낸 라이선스 응답은 Windows에 전달한다. 보고에는 단계, HRESULT 및 HTTP 상태 숫자만 표시한다. Linux CI는 요청 형식 검사와 ARM32 바이너리 검사를 실행한다. [라이선스 시험 안내](DESKTOP_LICENSE_TEST.md)

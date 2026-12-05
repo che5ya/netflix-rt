@@ -1,0 +1,10 @@
+{
+  "kernel32.dll": ["CloseHandle", "CreateDirectoryW", "CreateEventW", "CreateFileW", "EnterCriticalSection", "ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetFileSizeEx", "GetLastError", "GetProcAddress", "GetProcessHeap", "GetTickCount", "HeapAlloc", "HeapFree", "InitializeCriticalSection", "LeaveCriticalSection", "LoadLibraryExW", "ReadFile", "SetEvent", "WaitForSingleObject", "lstrlenW"],
+  "user32.dll": ["MessageBoxW"],
+  "ole32.dll": ["CoCreateInstance", "CoInitializeEx", "CoUninitialize"],
+  "oleaut32.dll": ["SysAllocString", "SysFreeString"],
+  "comdlg32.dll": ["CommDlgExtendedError", "GetOpenFileNameW"],
+  "shell32.dll": ["SHGetFolderPathW"],
+  "crypt32.dll": ["CryptHashCertificate2", "CryptStringToBinaryA"],
+  "winhttp.dll": ["WinHttpCloseHandle", "WinHttpConnect", "WinHttpOpen", "WinHttpOpenRequest", "WinHttpQueryHeaders", "WinHttpReadData", "WinHttpReceiveResponse", "WinHttpSendRequest", "WinHttpSetOption", "WinHttpSetTimeouts"]
+}

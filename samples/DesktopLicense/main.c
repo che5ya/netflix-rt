@@ -1,0 +1,432 @@
+#define UNICODE
+#define _UNICODE
+#define WINVER 0x0603
+#define _WIN32_WINNT 0x0603
+#define COBJMACROS
+#include <windows.h>
+#include <commdlg.h>
+#include <shlobj.h>
+#include <wincrypt.h>
+#include <winhttp.h>
+#include <mfapi.h>
+#include <mfmediaengine.h>
+#include "message.h"
+
+#if !defined(__arm__) || defined(__aarch64__) || WINAPI_FAMILY != WINAPI_FAMILY_DESKTOP_APP
+#error Windows ARM32 desktop required
+#endif
+_Static_assert(sizeof(void *) == 4, "ARM32 pointers required");
+
+enum { FIXTURE_BYTES = 5522519, PRO_OFFSET = 200, PRO_BYTES = 908, PSSH_PREFIX_BYTES = 32,
+       MAX_MESSAGE = 262144, MAX_RESPONSE = 524288, WAIT_MS = 30000 };
+static const BYTE fixture_sha256[] = {
+    0x7a, 0x7a, 0x9b, 0x73, 0x84, 0xcd, 0x71, 0x07, 0xcc, 0xac, 0x2d, 0xf6, 0x2c, 0x0c, 0x99, 0xbd,
+    0x3d, 0xcf, 0x3a, 0xfd, 0x73, 0xba, 0xf2, 0xf8, 0xaf, 0xc5, 0xbf, 0x99, 0x61, 0x0c, 0xf6, 0x9d
+};
+/* Version-zero CENC pssh for the original PlayReady Object. Sizes are big-endian. */
+static BYTE init_data[PSSH_PREFIX_BYTES + PRO_BYTES] = {
+    0, 0, 0x03, 0xac, 'p', 's', 's', 'h', 0, 0, 0, 0,
+    0x9a, 0x04, 0xf0, 0x79, 0x98, 0x40, 0x42, 0x86, 0xab, 0x92, 0xe6, 0x5b, 0xe0, 0x88, 0x5f, 0x95,
+    0, 0, 0x03, 0x8c
+};
+static const WCHAR title[] = L"NetflixRT · PlayReady 테스트 라이선스";
+static const WCHAR license_host[] = L"test.playready.microsoft.com";
+static const WCHAR license_path[] = L"/service/rightsmanager.asmx?cfg=(persist:false,sl:150)";
+static const WCHAR store_suffix[] = L"\\NetflixRT-PlayReady-Test";
+static WCHAR report[1536], path[MAX_PATH], store_path[MAX_PATH];
+static unsigned report_length;
+static OPENFILENAMEW picker;
+static HANDLE heap;
+
+typedef HRESULT (WINAPI *StartupFn)(ULONG, DWORD);
+typedef HRESULT (WINAPI *ShutdownFn)(void);
+
+typedef struct {
+    BYTE *message;
+    DWORD bytes, system_code;
+    USHORT key_code;
+    HRESULT failure;
+    BOOL added, key_error;
+} NotifyResult;
+
+static CRITICAL_SECTION notify_lock;
+static HANDLE notify_event;
+static NotifyResult pending;
+static LONG callback_refs = 1;
+static BOOL accepting_events;
+
+static void Append(const WCHAR *text)
+{
+    while (*text && report_length + 1 < ARRAYSIZE(report)) report[report_length++] = *text++;
+    report[report_length] = L'\0';
+}
+
+static BOOL Record(const WCHAR *stage, HRESULT hr)
+{
+    static const WCHAR digits[] = L"0123456789ABCDEF";
+    WCHAR code[9];
+    for (unsigned i = 0; i < 8; ++i) code[i] = digits[((DWORD)hr >> (28 - i * 4)) & 15];
+    code[8] = L'\0';
+    Append(stage);
+    Append(L" 0x");
+    Append(code);
+    Append(L"\r\n");
+    return SUCCEEDED(hr);
+}
+
+static HRESULT LastErrorCode(void)
+{
+    DWORD error = GetLastError();
+    return error ? HRESULT_FROM_WIN32(error) : E_FAIL;
+}
+
+static void ClearBytes(void *buffer, DWORD bytes)
+{
+    if (!buffer) return;
+    SecureZeroMemory(buffer, bytes);
+    HeapFree(heap, 0, buffer);
+}
+
+static HRESULT LoadInitData(void)
+{
+    WCHAR root[] = {path[0], L':', L'\\', L'\0'};
+    if (path[1] != L':' || path[2] != L'\\') return E_INVALIDARG;
+    UINT drive = GetDriveTypeW(root);
+    if (drive != DRIVE_FIXED && drive != DRIVE_REMOVABLE && drive != DRIVE_CDROM) return E_INVALIDARG;
+
+    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    if (file == INVALID_HANDLE_VALUE) return LastErrorCode();
+    BYTE *data = NULL;
+    LARGE_INTEGER size;
+    HRESULT hr = E_INVALIDARG;
+    if (!GetFileSizeEx(file, &size)) { hr = LastErrorCode(); goto done; }
+    if (size.QuadPart != FIXTURE_BYTES) goto done;
+    data = HeapAlloc(heap, 0, FIXTURE_BYTES);
+    if (!data) { hr = E_OUTOFMEMORY; goto done; }
+    DWORD read = 0;
+    if (!ReadFile(file, data, FIXTURE_BYTES, &read, NULL)) { hr = LastErrorCode(); goto done; }
+    if (read != FIXTURE_BYTES) goto done;
+    BYTE actual[sizeof(fixture_sha256)];
+    DWORD actual_bytes = sizeof(actual);
+    if (!CryptHashCertificate2(L"SHA256", 0, NULL, data, read, actual, &actual_bytes)) {
+        hr = LastErrorCode();
+        goto done;
+    }
+    if (actual_bytes != sizeof(fixture_sha256)) goto done;
+    for (unsigned i = 0; i < sizeof(fixture_sha256); ++i) if (actual[i] != fixture_sha256[i]) goto done;
+    for (unsigned i = 0; i < PRO_BYTES; ++i) init_data[PSSH_PREFIX_BYTES + i] = data[PRO_OFFSET + i];
+    hr = S_OK;
+
+done:
+    if (data) HeapFree(heap, 0, data);
+    CloseHandle(file);
+    return hr;
+}
+
+static ULONG STDMETHODCALLTYPE AddRef(IMFMediaKeySessionNotify *self)
+{
+    (void)self;
+    return (ULONG)InterlockedIncrement(&callback_refs);
+}
+
+static ULONG STDMETHODCALLTYPE Release(IMFMediaKeySessionNotify *self)
+{
+    (void)self;
+    return (ULONG)InterlockedDecrement(&callback_refs);
+}
+
+static HRESULT STDMETHODCALLTYPE QueryInterface(IMFMediaKeySessionNotify *self, REFIID iid, void **object)
+{
+    if (!object) return E_POINTER;
+    *object = NULL;
+    if (!InlineIsEqualGUID(iid, &IID_IUnknown) && !InlineIsEqualGUID(iid, &IID_IMFMediaKeySessionNotify))
+        return E_NOINTERFACE;
+    *object = self;
+    AddRef(self);
+    return S_OK;
+}
+
+static void STDMETHODCALLTYPE KeyMessage(IMFMediaKeySessionNotify *self, BSTR destination, const BYTE *message, DWORD bytes)
+{
+    (void)self;
+    (void)destination; /* This test always uses Microsoft's documented server for the verified fixture. */
+    EnterCriticalSection(&notify_lock);
+    if (accepting_events) {
+        if (!message || !bytes || bytes > MAX_MESSAGE || pending.message) pending.failure = E_INVALIDARG;
+        else {
+            pending.message = HeapAlloc(heap, 0, bytes);
+            if (!pending.message) pending.failure = E_OUTOFMEMORY;
+            else {
+                for (DWORD i = 0; i < bytes; ++i) pending.message[i] = message[i];
+                pending.bytes = bytes;
+            }
+        }
+        SetEvent(notify_event);
+    }
+    LeaveCriticalSection(&notify_lock);
+}
+
+static void STDMETHODCALLTYPE KeyAdded(IMFMediaKeySessionNotify *self)
+{
+    (void)self;
+    EnterCriticalSection(&notify_lock);
+    if (accepting_events) { pending.added = TRUE; SetEvent(notify_event); }
+    LeaveCriticalSection(&notify_lock);
+}
+
+static void STDMETHODCALLTYPE KeyError(IMFMediaKeySessionNotify *self, USHORT code, DWORD system_code)
+{
+    (void)self;
+    EnterCriticalSection(&notify_lock);
+    if (accepting_events) {
+        pending.key_error = TRUE;
+        pending.key_code = code;
+        pending.system_code = system_code;
+        SetEvent(notify_event);
+    }
+    LeaveCriticalSection(&notify_lock);
+}
+
+static IMFMediaKeySessionNotifyVtbl notify_vtable = { QueryInterface, AddRef, Release, KeyMessage, KeyAdded, KeyError };
+static IMFMediaKeySessionNotify notify = { &notify_vtable };
+
+static BOOL WaitForCdm(const WCHAR *stage, NotifyResult *result)
+{
+    DWORD wait = WaitForSingleObject(notify_event, WAIT_MS);
+    if (wait != WAIT_OBJECT_0) {
+        Record(stage, wait == WAIT_TIMEOUT ? HRESULT_FROM_WIN32(ERROR_TIMEOUT) : LastErrorCode());
+        return FALSE;
+    }
+    EnterCriticalSection(&notify_lock);
+    *result = pending;
+    SecureZeroMemory(&pending, sizeof(pending));
+    LeaveCriticalSection(&notify_lock);
+    if (result->key_error) {
+        Record(L"CDM_KEY_ERROR", (HRESULT)result->key_code);
+        Record(L"CDM_SYSTEM_CODE", (HRESULT)result->system_code);
+        return FALSE;
+    }
+    return Record(stage, result->failure);
+}
+
+static HRESULT GetSoap(NotifyResult *result, BYTE **body, DWORD *length)
+{
+    TextView view = View(result->message, result->bytes);
+    *body = result->message;
+    *length = result->bytes;
+    if (Find(view, 0, "<PlayReadyKeyMessage") != view.bytes) {
+        uint32_t first = 0, ascii_bytes = 0;
+        if (!FindWrappedChallenge(view, &first, &ascii_bytes)) return E_INVALIDARG;
+        char *ascii = HeapAlloc(heap, 0, ascii_bytes);
+        if (!ascii) return E_OUTOFMEMORY;
+        HRESULT hr = E_INVALIDARG;
+        DWORD decoded = 0;
+        for (DWORD i = 0; i < ascii_bytes; ++i) ascii[i] = (char)view.data[first + i * view.stride];
+        if (CryptStringToBinaryA(ascii, ascii_bytes, CRYPT_STRING_BASE64, NULL, &decoded, NULL, NULL) && decoded) {
+            DWORD capacity = decoded;
+            BYTE *data = HeapAlloc(heap, 0, capacity);
+            if (!data) hr = E_OUTOFMEMORY;
+            else if (CryptStringToBinaryA(ascii, ascii_bytes, CRYPT_STRING_BASE64, data, &decoded, NULL, NULL)) {
+                *body = data;
+                *length = decoded;
+                hr = S_OK;
+            } else ClearBytes(data, capacity);
+        }
+        ClearBytes(ascii, ascii_bytes);
+        if (FAILED(hr)) return hr;
+        view = View(*body, *length);
+    }
+    /* Only the documented acquisition operation is sent to the fixture's test endpoint. */
+    if (!IsAcquireLicense(view))
+        return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
+    return S_OK;
+}
+
+static HRESULT RequestLicense(const BYTE *body, DWORD bytes, BYTE **response, DWORD *response_bytes)
+{
+    HINTERNET connection = NULL, request = NULL;
+    HRESULT hr = E_FAIL;
+    HINTERNET internet = WinHttpOpen(L"NetflixRT-PublicPlayReadyTest/1", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+                                     WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!internet) return LastErrorCode();
+    DWORD protocols = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
+    if (!WinHttpSetTimeouts(internet, 5000, 5000, 10000, 10000) ||
+        !WinHttpSetOption(internet, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof(protocols))) goto error;
+    connection = WinHttpConnect(internet, license_host, INTERNET_DEFAULT_HTTPS_PORT, 0);
+    if (!connection) goto error;
+    request = WinHttpOpenRequest(connection, L"POST", license_path, NULL, WINHTTP_NO_REFERER,
+                                 WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
+    if (!request) goto error;
+    DWORD disabled = WINHTTP_DISABLE_REDIRECTS | WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_AUTHENTICATION;
+    if (!WinHttpSetOption(request, WINHTTP_OPTION_DISABLE_FEATURE, &disabled, sizeof(disabled))) goto error;
+    const WCHAR *headers = View(body, bytes).stride == 2
+        ? L"Content-Type: text/xml; charset=utf-16\r\nSOAPAction: \"http://schemas.microsoft.com/DRM/2007/03/protocols/AcquireLicense\"\r\n"
+        : L"Content-Type: text/xml; charset=utf-8\r\nSOAPAction: \"http://schemas.microsoft.com/DRM/2007/03/protocols/AcquireLicense\"\r\n";
+    if (!WinHttpSendRequest(request, headers, (DWORD)-1, (void *)body, bytes, bytes, 0) ||
+        !WinHttpReceiveResponse(request, NULL)) goto error;
+    DWORD status = 0, size = sizeof(status);
+    if (!WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                             WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX)) goto error;
+    Record(L"HTTP_STATUS", (HRESULT)status);
+    if (status != 200) { hr = E_FAIL; goto done; }
+    *response = HeapAlloc(heap, 0, MAX_RESPONSE);
+    if (!*response) { hr = E_OUTOFMEMORY; goto done; }
+    DWORD started = GetTickCount();
+    for (;;) {
+        DWORD got = 0, space = MAX_RESPONSE - *response_bytes;
+        if (!space) { hr = HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE); goto done; }
+        if (GetTickCount() - started >= WAIT_MS) { hr = HRESULT_FROM_WIN32(ERROR_TIMEOUT); goto done; }
+        if (!WinHttpReadData(request, *response + *response_bytes, space, &got)) goto error;
+        if (!got) break;
+        *response_bytes += got;
+    }
+    hr = *response_bytes ? S_OK : E_UNEXPECTED;
+    goto done;
+
+error:
+    hr = LastErrorCode();
+done:
+    if (request) WinHttpCloseHandle(request);
+    if (connection) WinHttpCloseHandle(connection);
+    WinHttpCloseHandle(internet);
+    return hr;
+}
+
+static HRESULT PrepareStore(BSTR *store)
+{
+    HRESULT hr = SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA, NULL, SHGFP_TYPE_CURRENT, store_path);
+    if (FAILED(hr)) return hr;
+    int chars = lstrlenW(store_path);
+    if (chars < 3 || (unsigned)chars + ARRAYSIZE(store_suffix) > ARRAYSIZE(store_path))
+        return E_INVALIDARG;
+    for (unsigned i = 0; i < ARRAYSIZE(store_suffix); ++i) store_path[chars + i] = store_suffix[i];
+    if (!CreateDirectoryW(store_path, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) return LastErrorCode();
+    *store = SysAllocString(store_path);
+    return *store ? S_OK : E_OUTOFMEMORY;
+}
+
+static void ExchangeLicense(IMFMediaKeySession *session)
+{
+    NotifyResult initial, completed;
+    SecureZeroMemory(&initial, sizeof(initial));
+    SecureZeroMemory(&completed, sizeof(completed));
+    BYTE *body = NULL, *response = NULL;
+    DWORD body_bytes = 0, response_bytes = 0;
+    if (!WaitForCdm(L"WAIT_LICENSE_CHALLENGE", &initial)) goto done;
+    if (initial.added && !initial.message) {
+        Append(L"LICENSE_ALREADY_AVAILABLE\r\n");
+        goto done;
+    }
+    if (!initial.message) { Record(L"CDM_MESSAGE", E_UNEXPECTED); goto done; }
+    if (!Record(L"ACQUISITION_SOAP", GetSoap(&initial, &body, &body_bytes))) goto done;
+    if (!Record(L"TEST_LICENSE_HTTPS", RequestLicense(body, body_bytes, &response, &response_bytes))) goto done;
+    if (!Record(L"CDM_UPDATE", IMFMediaKeySession_Update(session, response, response_bytes))) goto done;
+    if (!WaitForCdm(L"WAIT_KEY_ADDED", &completed)) goto done;
+    if (completed.added && !completed.message) Append(L"LICENSE_ACCEPTED\r\n");
+    else Record(L"CDM_ADDITIONAL_MESSAGE", HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED));
+
+done:
+    if (body != initial.message) ClearBytes(body, body_bytes);
+    ClearBytes(initial.message, initial.bytes);
+    ClearBytes(completed.message, completed.bytes);
+    /* The entire allocation is erased, including any incomplete response. */
+    ClearBytes(response, MAX_RESPONSE);
+}
+
+static void RunTest(void)
+{
+    HMODULE platform = NULL;
+    ShutdownFn shutdown = NULL;
+    IMFMediaEngineClassFactoryEx *factory = NULL;
+    IMFMediaKeys *keys = NULL;
+    IMFMediaKeySession *session = NULL;
+    BSTR store = NULL, key_system = NULL, mime_type = NULL;
+    BOOL mf_started = FALSE;
+
+    HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED | COINIT_DISABLE_OLE1DDE);
+    if (!Record(L"COM_INIT", hr)) return;
+    platform = LoadLibraryExW(L"mfplat.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!platform) { Record(L"LOAD_MFPLAT", LastErrorCode()); goto cleanup; }
+    StartupFn startup = (StartupFn)GetProcAddress(platform, "MFStartup");
+    shutdown = (ShutdownFn)GetProcAddress(platform, "MFShutdown");
+    if (!startup || !shutdown) { Record(L"MF_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND)); goto cleanup; }
+    if (!Record(L"MF_STARTUP", startup(MF_VERSION, MFSTARTUP_FULL))) goto cleanup;
+    mf_started = TRUE;
+    hr = CoCreateInstance(&CLSID_MFMediaEngineClassFactory, NULL, CLSCTX_INPROC_SERVER,
+                          &IID_IMFMediaEngineClassFactoryEx, (void **)&factory);
+    if (!Record(L"MEDIA_ENGINE_FACTORY_EX", hr)) goto cleanup;
+    if (!Record(L"CDM_STORE", PrepareStore(&store))) goto cleanup;
+    key_system = SysAllocString(L"com.microsoft.playready");
+    mime_type = SysAllocString(L"video/mp4");
+    if (!key_system || !mime_type) { Record(L"CREATE_BSTR", E_OUTOFMEMORY); goto cleanup; }
+    if (!Record(L"CREATE_MEDIA_KEYS", IMFMediaEngineClassFactoryEx_CreateMediaKeys(factory, key_system, store, &keys)))
+        goto cleanup;
+
+    notify_event = CreateEventW(NULL, FALSE, FALSE, NULL);
+    if (!notify_event) { Record(L"CDM_EVENT", LastErrorCode()); goto cleanup; }
+    InitializeCriticalSection(&notify_lock);
+    accepting_events = TRUE;
+    hr = IMFMediaKeys_CreateSession(keys, mime_type, init_data, sizeof(init_data), NULL, 0, &notify, &session);
+    if (SUCCEEDED(hr) && !session) hr = E_UNEXPECTED;
+    if (Record(L"CREATE_KEY_SESSION", hr)) ExchangeLicense(session);
+
+cleanup:
+    if (notify_event) {
+        EnterCriticalSection(&notify_lock);
+        accepting_events = FALSE;
+        ClearBytes(pending.message, pending.bytes);
+        pending.message = NULL;
+        LeaveCriticalSection(&notify_lock);
+    }
+    if (session) {
+        Record(L"KEY_SESSION_CLOSE", IMFMediaKeySession_Close(session));
+        IMFMediaKeySession_Release(session);
+    }
+    if (keys) {
+        Record(L"MEDIA_KEYS_SHUTDOWN", IMFMediaKeys_Shutdown(keys));
+        IMFMediaKeys_Release(keys);
+    }
+    if (notify_event) CloseHandle(notify_event);
+    /* The callback and its lock live until process exit. */
+    if (factory) IMFMediaEngineClassFactoryEx_Release(factory);
+    SysFreeString(mime_type);
+    SysFreeString(key_system);
+    SysFreeString(store);
+    if (mf_started) Record(L"MF_SHUTDOWN", shutdown());
+    CoUninitialize();
+    if (platform) FreeLibrary(platform);
+}
+
+static HRESULT PickSample(void)
+{
+    HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    if (FAILED(hr)) return hr;
+    picker.lStructSize = sizeof(picker);
+    picker.lpstrTitle = L"Microsoft SuperSpeedway_720_230.ismv 선택";
+    picker.lpstrFilter = L"공식 보호 시험 파일 (*.ismv)\0*.ismv\0";
+    picker.lpstrFile = path;
+    picker.nMaxFile = ARRAYSIZE(path);
+    picker.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    if (!GetOpenFileNameW(&picker)) {
+        DWORD error = CommDlgExtendedError();
+        hr = error ? HRESULT_FROM_WIN32(error) : S_FALSE;
+    } else hr = S_OK;
+    CoUninitialize();
+    return hr;
+}
+
+void WINAPI LicenseEntry(void)
+{
+    heap = GetProcessHeap();
+    HRESULT hr = PickSample();
+    if (hr == S_FALSE) ExitProcess(0);
+    if (Record(L"PICK_FIXTURE", hr) && Record(L"VERIFY_MICROSOFT_FIXTURE", LoadInitData())) {
+        int answer = MessageBoxW(NULL, L"이 파일의 라이선스 요청을 Microsoft 공식 테스트 서버에 보냅니다.\r\n"
+            L"응답이 올 때까지 잠시 기다려 주세요. 검사를 시작할까요?", title, MB_YESNO | MB_ICONQUESTION);
+        if (answer != IDYES) ExitProcess(0);
+        RunTest();
+    }
+    Append(L"\r\nCtrl+C로 진단 결과를 복사할 수 있습니다.");
+    MessageBoxW(NULL, report, title, MB_OK | MB_ICONINFORMATION);
+    ExitProcess(0);
+}

@@ -125,8 +125,11 @@ if __name__ == "__main__":
     group.add_argument("--media", action="store_true", help="Validate the clear MP4 playback diagnostic")
     group.add_argument("--pmp", action="store_true", help="Validate the protected media session diagnostic")
     group.add_argument("--playready", action="store_true", help="Validate the PlayReady source compatibility diagnostic")
+    group.add_argument("--license", action="store_true", help="Validate the PlayReady test license diagnostic")
     args = parser.parse_args()
-    if args.playready:
+    if args.license:
+        imports, manifest = "desktop-license-imports.json", "DesktopLicense/license.manifest"
+    elif args.playready:
         imports, manifest = "desktop-playready-imports.json", "DesktopPlayReady/playready.manifest"
     elif args.pmp:
         imports, manifest = "desktop-pmp-imports.json", "DesktopPmp/pmp.manifest"

@@ -8,4 +8,6 @@
 
 `PLAYREADY_TYPE: YES`는 데스크톱 Media Engine이 PlayReady 키 시스템에서 샘플의 H.264/AAC MIME 형식을 지원한다고 보고한 결과입니다. `SOURCE_PROTECTION: REQUIRED`는 파일 소스가 보호 환경을 요구한다고 보고한 결과입니다. 라이선스와 실제 보호 출력은 후속 시험에서 확인합니다.
 
+2026-12-05 사용자 Surface RT에서 두 결과를 모두 확인했습니다. 이어지는 시험은 Microsoft 공식 테스트 라이선스 요청과 Windows의 수락입니다. [라이선스 시험 안내](DESKTOP_LICENSE_TEST.md)
+
 샘플 SHA-256은 `7a7a9b7384cd7107ccac2df62c0c99bd3dcf3afd73baf2f8afc5bf99610cf69d`입니다. 이 파일은 224×128 영상과 스테레오 AAC 음성을 담은 약 121초짜리 암호화 스트림입니다. [Microsoft PlayReady 2.x 테스트 콘텐츠](https://learn.microsoft.com/playready/advanced/testcontent/playready-2x-test-content)

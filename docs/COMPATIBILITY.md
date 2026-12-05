@@ -9,8 +9,9 @@
 | RT_DESKTOP_LAUNCH_VERIFIED | PASS (사용자 기기) | 사용자 사진에서 창·진단 버튼 동작 및 미디어 DLL 4개의 로드·함수 주소 조회 확인. 종료 동작은 미확인. [실기기 기록](CHECKPOINT.md#surface-rt-실기기-확인-2026-12-05-kst) |
 | RT_MEDIA_VERIFIED | PASS (사용자 기기) | 공식 H.264/AAC MP4의 영상·음성 출력. 일시정지·재개·종료 동작은 미확인. [실기기 기록](CHECKPOINT.md#다음-게이트) |
 | Windows 보호 세션 생성·종료 | PASS (사용자 기기) | `PMP_CREATE`와 `PMP_SHUTDOWN` 모두 `S_OK`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
-| Windows 8.1 PlayReady 소스 호환성 | NOT_RUN | 공식 샘플 인식과 Media Engine 지원 조회를 위한 ARM32 진단을 빌드했다. [시험 안내](DESKTOP_PLAYREADY_TEST.md) |
-| RT_DRM_VERIFIED | BLOCKED | Store SDK는 desktop 지원 증거가 아님; 정상 ARM desktop 보호 경로 미검증 |
+| Windows 8.1 PlayReady 소스 호환성 | PASS (사용자 기기) | Microsoft 공식 샘플에서 `PLAYREADY_TYPE: YES`, `SOURCE_PROTECTION: REQUIRED`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
+| 공식 테스트 라이선스 수락 | NOT_RUN | ARM32 진단 빌드. Windows의 응답 수락 결과 대기. [시험 안내](DESKTOP_LICENSE_TEST.md) |
+| RT_DRM_VERIFIED | NOT_RUN | 정상 라이선스와 실제 보호 영상·음성 출력 시험 전 |
 | NETFLIX_PLAYBACK_VERIFIED | BLOCKED | M4 미통과, 서비스 구현 없음 |
 
 과거 Store 앱의 ARM 출력/APPX 생성 로그, C# 호스트 테스트 14개, SDK metadata 검사는 별도 기록이다. 현재 desktop 실행 검증으로 승계하지 않는다. Windows 10 ARM32/ARM64, x86/x64, APPX 내 EXE는 이 대상의 대체물이 아니다.

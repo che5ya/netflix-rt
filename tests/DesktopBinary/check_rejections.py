@@ -9,7 +9,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 inspect = runpy.run_path(str(ROOT / "scripts/inspect-desktop-pe.py"))["inspect"]
-if "--playready" in sys.argv:
+if "--license" in sys.argv:
+    sys.argv.remove("--license")
+    POLICY = json.loads((ROOT / "scripts/desktop-license-imports.json").read_text())
+    MANIFEST = (ROOT / "samples/DesktopLicense/license.manifest").read_bytes()
+    EXE = ROOT / "artifacts/desktop-license/package/NetflixRT.DesktopLicense.exe"
+elif "--playready" in sys.argv:
     sys.argv.remove("--playready")
     POLICY = json.loads((ROOT / "scripts/desktop-playready-imports.json").read_text())
     MANIFEST = (ROOT / "samples/DesktopPlayReady/playready.manifest").read_bytes()
