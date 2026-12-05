@@ -43,7 +43,7 @@ GitHub에서 **Build Windows RT 8.1 ARM32 desktop probe**를 수동 실행하면
 
 `--playready`는 Windows 8.1의 PlayReady 지원 조회와 공식 보호 파일 인식을 시험하는 `NetflixRT.DesktopPlayReady.exe`를 빌드한다. [PlayReady 호환성 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47526895138/artifacts/15936035417) · [시험 안내](docs/DESKTOP_PLAYREADY_TEST.md)
 
-`--license`는 Microsoft 공식 샘플의 라이선스 응답을 Windows가 수락하는지 확인하는 `NetflixRT.DesktopLicense.exe`를 빌드한다. [라이선스 시험 안내](docs/DESKTOP_LICENSE_TEST.md)
+`--license`는 Microsoft 공식 샘플의 라이선스 응답을 Windows가 수락하는지 확인하는 `NetflixRT.DesktopLicense.exe`를 빌드한다. [테스트 라이선스 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47530569863/artifacts/15936503410) · [시험 안내](docs/DESKTOP_LICENSE_TEST.md)
 
 ## 자료
 
