@@ -16,7 +16,7 @@
 
 ## 완료한 Linux CI 검증
 
-- run **47459224008** 성공: https://github.com/che5ya/NetflixRT/actions/runs/47459224008
+- run **47459224008** 성공: https://github.com/che5ya/netflix-rt/actions/runs/47459224008
 - 소스 `6e5907782c2813cbad622c1bd39e8b0fa052bf4b`, clean checkout. 2026-12-05 10:07:25~10:07:45 KST, job 20초. 도구 fresh 다운로드/해시/추출 11초, 앱 build 및 검증·6개 테스트·업로드 모두 성공.
 - Cloud local EXE와 CI EXE의 SHA-256 `f0213ebade1f6b10f10adfe6390613603fae983bd857465baeafbaabc7b33b16` 일치. 코드/리소스가 같은 빌드의 byte 재현성을 확인했다.
 - GitHub artifact **15905722199**, `NetflixRT-DesktopProbe-ARM32-47459224008`, ZIP 9,945 bytes, 7일 보관. local ZIP은 다른 ZIP 메타데이터/보고 형식 때문에 9,795 bytes이며 내부 EXE checksum은 동일하다.
@@ -32,4 +32,6 @@
 
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
 
-저장소 가시성은 마지막 조회에서 private였다. 사용자가 직접 public으로 전환하겠다고 했지만 에이전트는 변경하지 않았다. 소스는 main, 로컬 기존 checkout을 보존한다. GitHub 로그/아티팩트 CDN은 Cloud 네트워크에서 차단됐던 이력이 있으며 직접 생성한 ZIP은 Cloud 파일 링크로 전달할 수 있다.
+2026-12-05 사용자가 저장소를 `che5ya/netflix-rt`로 rename하고 Public으로 변경했다. API에서 동일 repository ID와 `private=false`, 기본 branch `main`, 쓰기 권한을 확인했다. origin은 `https://github.com/che5ya/netflix-rt.git`로 갱신했고 checkout 경로는 `/workspace/NetflixRT`다. 현재 문서·다운로드 링크도 새 주소로 갱신했다. 과거 보고의 이전 이름/private 표시는 당시 기록이다.
+
+사용자 클라이언트에서는 대화의 `/workspace/...zip` 링크로 다운로드하지 못했다. 파일과 GitHub 아티팩트는 정상이므로 [GitHub 아티팩트 링크](https://github.com/che5ya/netflix-rt/actions/runs/47459224008/artifacts/15905722199)를 우선 전달한다. 공개 저장소여도 Actions 아티팩트 다운로드에는 GitHub 로그인이 필요할 수 있다. Cloud의 GitHub 로그/아티팩트 CDN 차단과 사용자 브라우저 접근은 별개다. Releases 업로드는 `uploads.github.com` 접근 제한으로 실패했고 남은 release는 없었으며, 실패를 배포 성공으로 기록하지 않는다.

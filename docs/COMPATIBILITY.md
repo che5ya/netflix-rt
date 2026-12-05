@@ -15,4 +15,4 @@
 
 검사 정책은 `scripts/desktop-imports.json`, 실행 안내는 `DESKTOP_QUICKSTART.md`, 정확한 도구/범위는 `DESKTOP_BUILD.md`를 따른다. 이 표의 PASS는 물리 Surface RT에서 동작한다고 선언하는 것이 아니다.
 
-실제 CI: https://github.com/che5ya/NetflixRT/actions/runs/47459224008 . 소스 `6e5907782c2813cbad622c1bd39e8b0fa052bf4b`, job 20초. 로컬/CI EXE SHA-256이 일치했다. [검증 기록](research/desktop-build-ci.json).
+실제 CI: https://github.com/che5ya/netflix-rt/actions/runs/47459224008 . 소스 `6e5907782c2813cbad622c1bd39e8b0fa052bf4b`, job 20초. 로컬/CI EXE SHA-256이 일치했다. [검증 기록](research/desktop-build-ci.json).

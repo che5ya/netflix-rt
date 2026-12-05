@@ -1,5 +1,7 @@
 # NetflixRT
 
+공개 저장소: [che5ya/netflix-rt](https://github.com/che5ya/netflix-rt).
+
 Windows RT 8.1 / ARM32의 Surface RT에서 네이티브 미디어 앱의 가능성을 검증한다. Netflix 공식 제품이나 제휴 앱이 아니다.
 
 **2026-12-05 사용자 결정: 배포 대상은 ARM32 Windows 데스크톱 EXE다. APPX/AppContainer 경로는 중단했다.** 이전 C#/XAML Store 앱 자료는 역사적 참고이며 현재 구현 지침이 아니다.
@@ -16,7 +18,7 @@ Windows RT 8.1 / ARM32의 Surface RT에서 네이티브 미디어 앱의 가능�
 | 비보호 영상 / DRM / Netflix | NOT_RUN / BLOCKED — probe는 재생 앱이 아님 |
 | 기존 APPX 경로 | 보관됨. 패키지 생성 로그는 있었으나 후처리 지연으로 취소했으며 현재 목표에서 제외 |
 
-[검증된 첫 데스크톱 probe 다운로드](https://github.com/che5ya/NetflixRT/actions/runs/47459224008/artifacts/15905722199) · [성공한 CI](https://github.com/che5ya/NetflixRT/actions/runs/47459224008) (job 20초, 아티팩트 7일 보관). 이 다운로드는 실행 진단용이며 미디어/Netflix 앱 완성본이 아니다.
+[검증된 첫 데스크톱 probe 다운로드](https://github.com/che5ya/netflix-rt/actions/runs/47459224008/artifacts/15905722199) · [성공한 CI](https://github.com/che5ya/netflix-rt/actions/runs/47459224008) (job 20초, 아티팩트 7일 보관). 이 다운로드는 실행 진단용이며 미디어/Netflix 앱 완성본이 아니다.
 
 ## 빌드 및 기기 확인
 
