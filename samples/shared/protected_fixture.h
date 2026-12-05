@@ -69,9 +69,9 @@ done:
     return hr;
 }
 
-static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, const WCHAR *path, HANDLE heap,
-                           const TestFixture *const *allowed, size_t allowed_count,
-                           IMFMediaSource **source, const TestFixture **verified)
+static BOOL OpenVerifiedFixture(HMODULE platform, const WCHAR *path, HANDLE heap,
+                                const TestFixture *const *allowed, size_t allowed_count,
+                                IMFByteStream **stream, const TestFixture **verified)
 {
     WCHAR root[] = {path[0], L':', L'\\', L'\0'};
     if (path[1] != L':' || path[2] != L'\\') return Record(L"LOCAL_FIXTURE", E_INVALIDARG);
@@ -80,9 +80,27 @@ static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, const WCHAR *pa
         return Record(L"LOCAL_FIXTURE", E_INVALIDARG);
 
     CreateFileStreamFn create_file = (CreateFileStreamFn)GetProcAddress(platform, "MFCreateFile");
+    if (!create_file) return Record(L"FILE_STREAM_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
+
+    IMFByteStream *opened = NULL;
+    HRESULT hr = create_file(MF_ACCESSMODE_READ, MF_OPENMODE_FAIL_IF_NOT_EXIST, MF_FILEFLAGS_NONE, path, &opened);
+    if (!Record(L"FILE_STREAM", hr)) return FALSE;
+    if (!Record(L"VERIFY_MICROSOFT_FIXTURE", VerifyFixture(opened, heap, allowed, allowed_count, verified))) {
+        IMFByteStream_Release(opened);
+        return FALSE;
+    }
+    Record((*verified)->stage, S_OK);
+    *stream = opened;
+    return TRUE;
+}
+
+static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, const WCHAR *path, HANDLE heap,
+                           const TestFixture *const *allowed, size_t allowed_count,
+                           IMFMediaSource **source, const TestFixture **verified)
+{
     CreateResolverFn create_resolver = (CreateResolverFn)GetProcAddress(platform, "MFCreateSourceResolver");
     RequireProtectedFn require_protected = (RequireProtectedFn)GetProcAddress(foundation, "MFRequireProtectedEnvironment");
-    if (!create_file || !create_resolver || !require_protected)
+    if (!create_resolver || !require_protected)
         return Record(L"MEDIA_SOURCE_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
 
     BOOL result = FALSE;
@@ -95,11 +113,7 @@ static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, const WCHAR *pa
     MF_OBJECT_TYPE type = MF_OBJECT_INVALID;
     const TestFixture *fixture = NULL;
 
-    if (!Record(L"FILE_STREAM", create_file(MF_ACCESSMODE_READ, MF_OPENMODE_FAIL_IF_NOT_EXIST, MF_FILEFLAGS_NONE,
-                                             path, &stream))) goto done;
-    if (!Record(L"VERIFY_MICROSOFT_FIXTURE", VerifyFixture(stream, heap, allowed, allowed_count, &fixture)))
-        goto done;
-    Record(fixture->stage, S_OK);
+    if (!OpenVerifiedFixture(platform, path, heap, allowed, allowed_count, &stream, &fixture)) goto done;
     if (!Require(L"STREAM_ATTRIBUTES", IMFByteStream_QueryInterface(stream, &IID_IMFAttributes,
                                                                  (void **)&attributes))) goto done;
     if (!Require(L"STREAM_MIME", IMFAttributes_SetString(attributes, &MF_BYTESTREAM_CONTENT_TYPE,

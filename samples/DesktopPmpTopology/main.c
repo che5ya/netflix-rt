@@ -27,6 +27,7 @@ typedef HRESULT (WINAPI *CreateNodeFn)(MF_TOPOLOGY_TYPE, IMFTopologyNode **);
 typedef HRESULT (WINAPI *CreateRendererFn)(HWND, IMFActivate **);
 typedef HRESULT (WINAPI *CreateResultFn)(IUnknown *, IMFAsyncCallback *, IUnknown *, IMFAsyncResult **);
 typedef HRESULT (WINAPI *InvokeCallbackFn)(IMFAsyncResult *);
+typedef enum { STANDARD_SESSION, LOCAL_PMP_SESSION, REMOTE_PMP_SESSION } SessionMode;
 
 static const GUID session_protection_manager = {
     0x1e83d482, 0x1f1c, 0x4571, {0x84, 0x05, 0x88, 0xf4, 0xb2, 0x18, 0x1f, 0x74}
@@ -47,7 +48,7 @@ typedef struct {
 } ContentEnablerVtbl;
 struct ContentEnabler { const ContentEnablerVtbl *lpVtbl; };
 
-static const WCHAR title[] = L"NetflixRT · 비보호 영상 대조 시험 (PMP Control)";
+static const WCHAR title[] = L"NetflixRT · 보호 프로세스 소스 진단 (PMP Remote Source)";
 static WCHAR path[MAX_PATH], report[2400];
 static unsigned report_length;
 static OPENFILENAMEW picker;
@@ -338,6 +339,23 @@ static BOOL PollSession(IMFMediaSession *session, SessionProgress *progress)
     return TRUE;
 }
 
+static HRESULT PumpMessages(DWORD timeout)
+{
+    DWORD wait = MsgWaitForMultipleObjectsEx(0, NULL, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+    if (wait == WAIT_FAILED) return LastErrorCode();
+    MSG message;
+    if (wait == WAIT_OBJECT_0 && PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
+        if (message.message == WM_QUIT) cancelled = TRUE;
+        else {
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+    }
+    return S_OK;
+}
+
+#include "remote_source.h"
+
 static void WatchSession(IMFMediaSession *session)
 {
     DWORD deadline_start = GetTickCount();
@@ -353,24 +371,13 @@ static void WatchSession(IMFMediaSession *session)
         }
         if (now - deadline_start >= 30000) { Record(L"SESSION_WAIT", HRESULT_FROM_WIN32(ERROR_TIMEOUT)); return; }
 
-        DWORD wait = MsgWaitForMultipleObjectsEx(0, NULL, 50, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-        if (wait == WAIT_FAILED) { Record(L"SESSION_WINDOW_WAIT", LastErrorCode()); return; }
-        MSG message;
-        if (wait == WAIT_OBJECT_0 && PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
-            if (message.message == WM_QUIT) {
-                cancelled = TRUE;
-                Record(L"SESSION_WAIT", HRESULT_FROM_WIN32(ERROR_CANCELLED));
-                return;
-            }
-            TranslateMessage(&message);
-            DispatchMessageW(&message);
-        }
+        if (!Require(L"SESSION_WINDOW_WAIT", PumpMessages(50))) return;
     }
 }
 
-static BOOL OpenSession(HMODULE platform, HMODULE foundation, BOOL protected_session, IMFMediaSession **session)
+static BOOL OpenSession(HMODULE platform, HMODULE foundation, SessionMode mode, IMFMediaSession **session)
 {
-    if (!protected_session) {
+    if (mode == STANDARD_SESSION) {
         CreateSessionFn create = (CreateSessionFn)GetProcAddress(foundation, "MFCreateMediaSession");
         if (!create) return Record(L"SESSION_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
         HRESULT hr = create(NULL, session);
@@ -385,9 +392,11 @@ static BOOL OpenSession(HMODULE platform, HMODULE foundation, BOOL protected_ses
         return Record(L"PMP_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
 
     IMFAttributes *attributes = NULL;
-    if (!Require(L"PMP_ATTRIBUTES", create_attributes(&attributes, 1))) return FALSE;
+    if (!Require(L"PMP_ATTRIBUTES", create_attributes(&attributes, 2))) return FALSE;
     BOOL ok = Require(L"PMP_PROTECTION_MANAGER", IMFAttributes_SetUnknown(attributes, &session_protection_manager,
                                                                         (IUnknown *)&protection_manager));
+    if (ok && mode == REMOTE_PMP_SESSION)
+        ok = Record(L"PMP_REMOTE_SOURCE_MODE", IMFAttributes_SetUINT32(attributes, &remote_source_mode, TRUE));
     if (ok) {
         IMFActivate *startup_enabler = NULL;
         AcquireSRWLockExclusive(&enable_lock);
@@ -405,10 +414,11 @@ static BOOL OpenSession(HMODULE platform, HMODULE foundation, BOOL protected_ses
     return ok;
 }
 
-static void RunProbe(const TestFixture *const *allowed, size_t allowed_count, BOOL protected_session)
+static void RunProbe(const TestFixture *const *allowed, size_t allowed_count, SessionMode mode)
 {
     HMODULE platform = NULL, foundation = NULL;
     IMFMediaSource *source = NULL;
+    IMFByteStream *verified_stream = NULL;
     const TestFixture *verified = NULL;
     IMFTopology *topology = NULL;
     IMFMediaSession *session = NULL;
@@ -432,12 +442,20 @@ static void RunProbe(const TestFixture *const *allowed, size_t allowed_count, BO
     }
     if (!Record(L"MF_STARTUP", startup(MF_VERSION, MFSTARTUP_FULL))) goto done;
     mf_started = TRUE;
-    if (!ResolveFixture(platform, foundation, path, GetProcessHeap(), allowed, allowed_count, &source, &verified))
+    if (mode == REMOTE_PMP_SESSION) {
+        /* Keep the read-only file open while the protected process resolves its local path. */
+        if (!OpenVerifiedFixture(platform, path, GetProcessHeap(), allowed, allowed_count, &verified_stream, &verified))
+            goto done;
+    } else if (!ResolveFixture(platform, foundation, path, GetProcessHeap(), allowed, allowed_count, &source, &verified))
         goto done;
-    window = CreateVideoWindow(protected_session);
+    window = CreateVideoWindow(mode != STANDARD_SESSION);
     if (!Record(L"VIDEO_WINDOW", window ? S_OK : LastErrorCode())) goto done;
+    if (mode == REMOTE_PMP_SESSION) {
+        if (!OpenSession(platform, foundation, mode, &session)) goto done;
+        if (!ResolveRemoteSource(foundation, session, path, &source)) goto done;
+    }
     if (!BuildVideoTopology(foundation, window, source, verified->protected_content, &topology)) goto done;
-    if (!OpenSession(platform, foundation, protected_session, &session)) goto done;
+    if (!session && !OpenSession(platform, foundation, mode, &session)) goto done;
     if (!Record(L"SESSION_SUBMIT_TOPOLOGY", IMFMediaSession_SetTopology(session, 0, topology))) goto done;
     WatchSession(session);
 
@@ -453,6 +471,7 @@ done:
         Record(L"SOURCE_SHUTDOWN", hr == MF_E_SHUTDOWN ? S_OK : hr);
         IMFMediaSource_Release(source);
     }
+    if (verified_stream) IMFByteStream_Release(verified_stream);
     if (window) DestroyWindow(window);
     if (mf_started) Record(L"MF_SHUTDOWN", shutdown());
     CoUninitialize();
@@ -532,10 +551,10 @@ static void RunClearComparison(void)
     }
 
     Append(L"\r\n[CLEAR_STANDARD_SESSION]\r\n");
-    RunProbe(allowed, ARRAYSIZE(allowed), FALSE);
+    RunProbe(allowed, ARRAYSIZE(allowed), STANDARD_SESSION);
     if (!cancelled) {
         Append(L"\r\n[CLEAR_PMP_SESSION]\r\n");
-        RunProbe(allowed, ARRAYSIZE(allowed), TRUE);
+        RunProbe(allowed, ARRAYSIZE(allowed), LOCAL_PMP_SESSION);
     }
     if (temporary && !DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
 }
@@ -548,23 +567,34 @@ static void RunProtectedCheck(void)
                              MB_YESNOCANCEL | MB_ICONQUESTION);
     if (answer == IDYES) {
         if (PrepareFixture(L"test.playready.microsoft.com", &tears_fixture, tears_parts, ARRAYSIZE(tears_parts))) {
-            RunProbe(allowed, ARRAYSIZE(allowed), TRUE);
+            RunProbe(allowed, ARRAYSIZE(allowed), LOCAL_PMP_SESSION);
             if (!DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
         }
     } else if (answer == IDNO) {
         HRESULT hr = PickSample(FALSE);
-        if (hr != S_FALSE && Record(L"PICK_FIXTURE", hr)) RunProbe(allowed, ARRAYSIZE(allowed), TRUE);
+        if (hr != S_FALSE && Record(L"PICK_FIXTURE", hr)) RunProbe(allowed, ARRAYSIZE(allowed), LOCAL_PMP_SESSION);
     }
 }
 
 void WINAPI PmpTopologyEntry(void)
 {
-    int answer = MessageBoxW(NULL, L"공식 비보호 영상(약 2.7MB)으로 일반 세션과 보호 세션을 비교할까요?\r\n"
-                                  L"기존 보호 영상 시험을 실행하려면 ‘아니요’를 누르세요.", title,
+    int answer = MessageBoxW(NULL, L"Microsoft CENC 시험 영상(약 30KB)을 보호 프로세스 안에서 열까요?\r\n"
+                                  L"이전 대조 시험을 실행하려면 ‘아니요’를 누르세요.", title,
                              MB_YESNOCANCEL | MB_ICONQUESTION);
-    if (answer == IDYES) RunClearComparison();
-    else if (answer == IDNO) RunProtectedCheck();
-    else ExitProcess(0);
+    if (answer == IDYES) {
+        const TestFixture *const allowed[] = { &tears_fixture };
+        Append(L"[REMOTE_PMP_CENC]\r\n");
+        if (PrepareFixture(L"test.playready.microsoft.com", &tears_fixture, tears_parts, ARRAYSIZE(tears_parts))) {
+            RunProbe(allowed, ARRAYSIZE(allowed), REMOTE_PMP_SESSION);
+            if (!DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
+        }
+    } else if (answer == IDNO) {
+        int control = MessageBoxW(NULL, L"비보호 영상으로 일반 세션과 보호 세션을 비교할까요?\r\n"
+                                       L"기존 보호 영상 시험은 ‘아니요’를 누르세요.", title,
+                                  MB_YESNOCANCEL | MB_ICONQUESTION);
+        if (control == IDYES) RunClearComparison();
+        else if (control == IDNO) RunProtectedCheck();
+    }
     if (!report_length) ExitProcess(0);
     Append(L"\r\nCtrl+C로 진단 결과를 복사할 수 있습니다.");
     MessageBoxW(NULL, report, title, MB_OK | MB_ICONINFORMATION);

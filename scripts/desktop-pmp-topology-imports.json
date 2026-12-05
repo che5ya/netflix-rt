@@ -1,7 +1,7 @@
 {
   "kernel32.dll": ["AcquireSRWLockExclusive", "CloseHandle", "CreateFileW", "DeleteFileW", "ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetLastError", "GetModuleHandleW", "GetProcAddress", "GetProcessHeap", "GetTempPathW", "GetTickCount", "HeapAlloc", "HeapFree", "LoadLibraryExW", "ReleaseSRWLockExclusive", "WriteFile"],
   "user32.dll": ["CreateWindowExW", "DefWindowProcW", "DestroyWindow", "DispatchMessageW", "LoadCursorW", "MessageBoxW", "MsgWaitForMultipleObjectsEx", "PeekMessageW", "RegisterClassExW", "ShowWindow", "TranslateMessage"],
-  "ole32.dll": ["CoCreateGuid", "CoInitializeEx", "CoUninitialize", "StringFromGUID2"],
+  "ole32.dll": ["CoCreateGuid", "CoGetInterfaceAndReleaseStream", "CoInitializeEx", "CoMarshalInterThreadInterfaceInStream", "CoUninitialize", "StringFromGUID2"],
   "comdlg32.dll": ["CommDlgExtendedError", "GetOpenFileNameW"],
   "crypt32.dll": ["CryptHashCertificate2"],
   "winhttp.dll": ["WinHttpCloseHandle", "WinHttpConnect", "WinHttpOpen", "WinHttpOpenRequest", "WinHttpQueryHeaders", "WinHttpReadData", "WinHttpReceiveResponse", "WinHttpSendRequest", "WinHttpSetOption", "WinHttpSetTimeouts"]
