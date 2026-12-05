@@ -1,11 +1,10 @@
 {
-  "kernel32.dll": ["CloseHandle", "CreateDirectoryW", "CreateEventW", "CreateFileW", "EnterCriticalSection", "ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetFileSizeEx", "GetLastError", "GetModuleHandleW", "GetProcAddress", "GetProcessHeap", "GetTickCount", "HeapAlloc", "HeapFree", "InitializeCriticalSection", "LeaveCriticalSection", "LoadLibraryExW", "ReadFile", "SetEvent", "lstrlenW"],
+  "kernel32.dll": ["CloseHandle", "CreateDirectoryW", "CreateEventW", "EnterCriticalSection", "ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetLastError", "GetModuleHandleW", "GetProcAddress", "GetProcessHeap", "GetTickCount", "HeapAlloc", "HeapFree", "InitializeCriticalSection", "LeaveCriticalSection", "LoadLibraryExW", "SetEvent", "lstrcmpW", "lstrlenW"],
   "user32.dll": ["CreateWindowExW", "DefWindowProcW", "DestroyWindow", "DispatchMessageW", "LoadCursorW", "MessageBoxW", "MsgWaitForMultipleObjectsEx", "PeekMessageW", "RegisterClassExW", "ShowWindow", "TranslateMessage"],
   "ole32.dll": ["CoCreateInstance", "CoInitializeEx", "CoUninitialize"],
   "oleaut32.dll": ["SysAllocString", "SysFreeString"],
   "comdlg32.dll": ["CommDlgExtendedError", "GetOpenFileNameW"],
   "shell32.dll": ["SHGetFolderPathW"],
-  "shlwapi.dll": ["SHCreateMemStream"],
   "crypt32.dll": ["CryptHashCertificate2", "CryptStringToBinaryA"],
   "winhttp.dll": ["WinHttpCloseHandle", "WinHttpConnect", "WinHttpOpen", "WinHttpOpenRequest", "WinHttpQueryHeaders", "WinHttpReadData", "WinHttpReceiveResponse", "WinHttpSendRequest", "WinHttpSetOption", "WinHttpSetTimeouts"]
 }

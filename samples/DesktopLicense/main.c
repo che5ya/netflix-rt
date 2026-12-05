@@ -6,10 +6,10 @@
 #include <windows.h>
 #include <commdlg.h>
 #include <shlobj.h>
-#include <shlwapi.h>
 #include <wincrypt.h>
 #include <winhttp.h>
 #include <mfapi.h>
+#include <mferror.h>
 #include <mfmediaengine.h>
 #include "eme81.h"
 #include "message.h"
@@ -25,8 +25,8 @@ static const BYTE fixture_sha256[] = {
     0x7a, 0x7a, 0x9b, 0x73, 0x84, 0xcd, 0x71, 0x07, 0xcc, 0xac, 0x2d, 0xf6, 0x2c, 0x0c, 0x99, 0xbd,
     0x3d, 0xcf, 0x3a, 0xfd, 0x73, 0xba, 0xf2, 0xf8, 0xaf, 0xc5, 0xbf, 0x99, 0x61, 0x0c, 0xf6, 0x9d
 };
-static BYTE *verified_fixture;
-static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (Win32 Wait)";
+static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (Resolved Source)";
+static const WCHAR source_id[] = L"netflixrt-test://local/superspeedway.ismv";
 static const WCHAR license_host[] = L"test.playready.microsoft.com";
 static const WCHAR license_path[] = L"/service/rightsmanager.asmx?cfg=(persist:false,sl:150)";
 static const WCHAR store_suffix[] = L"\\NetflixRT-PlayReady-Test";
@@ -38,7 +38,12 @@ static HANDLE heap;
 typedef HRESULT (WINAPI *StartupFn)(ULONG, DWORD);
 typedef HRESULT (WINAPI *ShutdownFn)(void);
 typedef HRESULT (WINAPI *CreateAttributesFn)(IMFAttributes **, UINT32);
-typedef HRESULT (WINAPI *WrapStreamFn)(IStream *, IMFByteStream **);
+typedef HRESULT (WINAPI *CreateFileStreamFn)(MF_FILE_ACCESSMODE, MF_FILE_OPENMODE, MF_FILE_FLAGS, LPCWSTR,
+                                             IMFByteStream **);
+typedef HRESULT (WINAPI *CreateResolverFn)(IMFSourceResolver **);
+typedef HRESULT (WINAPI *RequireProtectedFn)(IMFPresentationDescriptor *);
+typedef HRESULT (WINAPI *CreateAsyncResultFn)(IUnknown *, IMFAsyncCallback *, IUnknown *, IMFAsyncResult **);
+typedef HRESULT (WINAPI *InvokeCallbackFn)(IMFAsyncResult *);
 
 typedef struct {
     BYTE *message;
@@ -60,6 +65,10 @@ static BOOL accepting_events;
 static BOOL accepting_init_data;
 static BOOL loaded_metadata;
 static WNDCLASSEXW window_class;
+static IMFMediaSource *resolved_source;
+static CreateAsyncResultFn create_async_result;
+static InvokeCallbackFn invoke_callback;
+static BOOL source_handed_off;
 
 static void Append(const WCHAR *text)
 {
@@ -98,40 +107,34 @@ static void ClearBytes(void *buffer, DWORD bytes)
     HeapFree(heap, 0, buffer);
 }
 
-static HRESULT LoadFixture(void)
+static HRESULT VerifyFixture(IMFByteStream *stream)
 {
-    WCHAR root[] = {path[0], L':', L'\\', L'\0'};
-    if (path[1] != L':' || path[2] != L'\\') return E_INVALIDARG;
-    UINT drive = GetDriveTypeW(root);
-    if (drive != DRIVE_FIXED && drive != DRIVE_REMOVABLE && drive != DRIVE_CDROM) return E_INVALIDARG;
-
-    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-    if (file == INVALID_HANDLE_VALUE) return LastErrorCode();
-    BYTE *data = NULL;
-    LARGE_INTEGER size;
-    HRESULT hr = E_INVALIDARG;
-    if (!GetFileSizeEx(file, &size)) { hr = LastErrorCode(); goto done; }
-    if (size.QuadPart != FIXTURE_BYTES) goto done;
-    data = HeapAlloc(heap, 0, FIXTURE_BYTES);
-    if (!data) { hr = E_OUTOFMEMORY; goto done; }
-    DWORD read = 0;
-    if (!ReadFile(file, data, FIXTURE_BYTES, &read, NULL)) { hr = LastErrorCode(); goto done; }
-    if (read != FIXTURE_BYTES) goto done;
+    QWORD bytes = 0;
+    HRESULT hr = IMFByteStream_GetLength(stream, &bytes);
+    if (FAILED(hr)) return hr;
+    if (bytes != FIXTURE_BYTES) return E_INVALIDARG;
+    BYTE *data = HeapAlloc(heap, 0, FIXTURE_BYTES);
+    if (!data) return E_OUTOFMEMORY;
+    for (ULONG offset = 0; offset < FIXTURE_BYTES;) {
+        ULONG remaining = FIXTURE_BYTES - offset, read = 0;
+        hr = IMFByteStream_Read(stream, data + offset, remaining, &read);
+        if (FAILED(hr)) goto done;
+        if (!read || read > remaining) { hr = E_INVALIDARG; goto done; }
+        offset += read;
+    }
     BYTE actual[sizeof(fixture_sha256)];
     DWORD actual_bytes = sizeof(actual);
-    if (!CryptHashCertificate2(L"SHA256", 0, NULL, data, read, actual, &actual_bytes)) {
+    if (!CryptHashCertificate2(L"SHA256", 0, NULL, data, FIXTURE_BYTES, actual, &actual_bytes)) {
         hr = LastErrorCode();
         goto done;
     }
+    hr = E_INVALIDARG;
     if (actual_bytes != sizeof(fixture_sha256)) goto done;
     for (unsigned i = 0; i < sizeof(fixture_sha256); ++i) if (actual[i] != fixture_sha256[i]) goto done;
-    verified_fixture = data;
-    data = NULL;
-    hr = S_OK;
+    hr = IMFByteStream_SetCurrentPosition(stream, 0);
 
 done:
-    if (data) HeapFree(heap, 0, data);
-    CloseHandle(file);
+    HeapFree(heap, 0, data);
     return hr;
 }
 
@@ -332,6 +335,95 @@ static HRESULT STDMETHODCALLTYPE EndEnable(ProtectionManager *self, IMFAsyncResu
 static const ProtectionManagerVtbl manager_vtable = { ManagerQuery, ManagerAddRef, ManagerRelease,
                                                        BeginEnable, EndEnable };
 static ProtectionManager protection_manager = { &manager_vtable };
+
+static HRESULT STDMETHODCALLTYPE SourceQuery(IMFMediaEngineExtension *self, REFIID iid, void **object)
+{
+    return QueryCallback(self, iid, &IID_IMFMediaEngineExtension, object);
+}
+
+static ULONG STDMETHODCALLTYPE SourceAddRef(IMFMediaEngineExtension *self)
+{
+    (void)self;
+    return (ULONG)InterlockedIncrement(&callback_refs);
+}
+
+static ULONG STDMETHODCALLTYPE SourceRelease(IMFMediaEngineExtension *self)
+{
+    (void)self;
+    return (ULONG)InterlockedDecrement(&callback_refs);
+}
+
+static HRESULT STDMETHODCALLTYPE SourceCanPlay(IMFMediaEngineExtension *self, BOOL audio_only, BSTR type,
+                                               MF_MEDIA_ENGINE_CANPLAY *answer)
+{
+    (void)self;
+    (void)audio_only;
+    (void)type;
+    if (!answer) return E_POINTER;
+    /* The extension handles one already-resolved source and advertises no MIME types. */
+    *answer = MF_MEDIA_ENGINE_CANPLAY_NOT_SUPPORTED;
+    return S_OK;
+}
+
+static HRESULT STDMETHODCALLTYPE SourceBegin(IMFMediaEngineExtension *self, BSTR url, IMFByteStream *stream,
+                                             MF_OBJECT_TYPE type, IUnknown **cancel, IMFAsyncCallback *callback,
+                                             IUnknown *state)
+{
+    (void)self;
+    (void)stream;
+    if (cancel) *cancel = NULL;
+    if (type != MF_OBJECT_MEDIASOURCE || !url || lstrcmpW(url, source_id)) return MF_E_UNSUPPORTED_SCHEME;
+    if (!callback) return E_POINTER;
+
+    EnterCriticalSection(&notify_lock);
+    IMFMediaSource *source = accepting_events ? resolved_source : NULL;
+    if (source) IMFMediaSource_AddRef(source);
+    LeaveCriticalSection(&notify_lock);
+    if (!source) return MF_E_SHUTDOWN;
+
+    IMFAsyncResult *result = NULL;
+    HRESULT hr = create_async_result((IUnknown *)source, callback, state, &result);
+    if (SUCCEEDED(hr)) {
+        hr = IMFAsyncResult_SetStatus(result, S_OK);
+        if (SUCCEEDED(hr)) hr = invoke_callback(result);
+        IMFAsyncResult_Release(result);
+    }
+    IMFMediaSource_Release(source);
+    return hr;
+}
+
+static HRESULT STDMETHODCALLTYPE SourceCancel(IMFMediaEngineExtension *self, IUnknown *cancel)
+{
+    (void)self;
+    (void)cancel;
+    return E_NOTIMPL;
+}
+
+static HRESULT STDMETHODCALLTYPE SourceEnd(IMFMediaEngineExtension *self, IMFAsyncResult *result, IUnknown **object)
+{
+    (void)self;
+    if (!result || !object) return E_POINTER;
+    *object = NULL;
+    HRESULT hr = IMFAsyncResult_GetStatus(result);
+    if (FAILED(hr)) return hr;
+    hr = IMFAsyncResult_GetObject(result, object);
+    if (FAILED(hr)) return hr;
+    if (!*object) return E_UNEXPECTED;
+    EnterCriticalSection(&notify_lock);
+    BOOL active = accepting_events;
+    if (active) source_handed_off = TRUE;
+    LeaveCriticalSection(&notify_lock);
+    if (!active) {
+        IUnknown_Release(*object);
+        *object = NULL;
+        return MF_E_SHUTDOWN;
+    }
+    return S_OK;
+}
+
+static IMFMediaEngineExtensionVtbl source_vtable = { SourceQuery, SourceAddRef, SourceRelease, SourceCanPlay,
+                                                      SourceBegin, SourceCancel, SourceEnd };
+static IMFMediaEngineExtension source_extension = { &source_vtable };
 
 static BOOL WaitForCdm(const WCHAR *stage, WaitKind kind, NotifyResult *result)
 {
@@ -547,22 +639,77 @@ static HWND CreatePlaybackWindow(void)
                            window_class.hInstance, NULL);
 }
 
+static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, IMFMediaSource **source)
+{
+    WCHAR root[] = {path[0], L':', L'\\', L'\0'};
+    if (path[1] != L':' || path[2] != L'\\') return Record(L"LOCAL_FIXTURE", E_INVALIDARG);
+    UINT drive = GetDriveTypeW(root);
+    if (drive != DRIVE_FIXED && drive != DRIVE_REMOVABLE && drive != DRIVE_CDROM)
+        return Record(L"LOCAL_FIXTURE", E_INVALIDARG);
+
+    CreateFileStreamFn create_file = (CreateFileStreamFn)GetProcAddress(platform, "MFCreateFile");
+    CreateResolverFn create_resolver = (CreateResolverFn)GetProcAddress(platform, "MFCreateSourceResolver");
+    RequireProtectedFn require_protected = (RequireProtectedFn)GetProcAddress(foundation, "MFRequireProtectedEnvironment");
+    if (!create_file || !create_resolver || !require_protected)
+        return Record(L"MEDIA_SOURCE_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
+
+    BOOL result = FALSE;
+    IMFByteStream *stream = NULL;
+    IMFAttributes *attributes = NULL;
+    IMFSourceResolver *resolver = NULL;
+    IMFMediaSource *candidate = NULL;
+    IMFPresentationDescriptor *descriptor = NULL;
+    IUnknown *object = NULL;
+    MF_OBJECT_TYPE type = MF_OBJECT_INVALID;
+
+    if (!Record(L"FILE_STREAM", create_file(MF_ACCESSMODE_READ, MF_OPENMODE_FAIL_IF_NOT_EXIST, MF_FILEFLAGS_NONE,
+                                             path, &stream))) goto done;
+    if (!Record(L"VERIFY_MICROSOFT_FIXTURE", VerifyFixture(stream))) goto done;
+    if (!Require(L"STREAM_ATTRIBUTES", IMFByteStream_QueryInterface(stream, &IID_IMFAttributes,
+                                                                 (void **)&attributes))) goto done;
+    if (!Require(L"STREAM_MIME", IMFAttributes_SetString(attributes, &MF_BYTESTREAM_CONTENT_TYPE,
+                                                        L"video/mp4"))) goto done;
+    if (!Require(L"SOURCE_RESOLVER", create_resolver(&resolver))) goto done;
+    /* Resolve the same read-only stream that was verified, using the MIME hint from DesktopPlayReady. */
+    HRESULT hr = IMFSourceResolver_CreateObjectFromByteStream(resolver, stream, NULL, MF_RESOLUTION_MEDIASOURCE,
+                                                              NULL, &type, &object);
+    if (SUCCEEDED(hr) && (type != MF_OBJECT_MEDIASOURCE || !object)) hr = E_UNEXPECTED;
+    if (!Record(L"RESOLVE_MEDIA_SOURCE", hr)) goto done;
+    if (!Require(L"MEDIA_SOURCE", IUnknown_QueryInterface(object, &IID_IMFMediaSource, (void **)&candidate))) goto done;
+    if (!Require(L"PRESENTATION_DESCRIPTOR", IMFMediaSource_CreatePresentationDescriptor(candidate, &descriptor)))
+        goto done;
+    hr = require_protected(descriptor);
+    if (!Record(L"REQUIRE_PROTECTED_ENVIRONMENT", hr == S_FALSE ? E_UNEXPECTED : hr)) goto done;
+    *source = candidate;
+    candidate = NULL;
+    result = TRUE;
+
+done:
+    if (descriptor) IMFPresentationDescriptor_Release(descriptor);
+    if (candidate) {
+        IMFMediaSource_Shutdown(candidate);
+        IMFMediaSource_Release(candidate);
+    }
+    if (object) IUnknown_Release(object);
+    if (resolver) IMFSourceResolver_Release(resolver);
+    if (attributes) IMFAttributes_Release(attributes);
+    if (stream) IMFByteStream_Release(stream);
+    return result;
+}
+
 static BOOL OpenProtectedSource(HMODULE platform, IMFMediaEngineClassFactoryEx *factory, HWND playback_window,
-                                IMFMediaEngine **engine, IMFByteStream **stream)
+                                IMFMediaEngine **engine)
 {
     BOOL result = FALSE;
-    IMFAttributes *config = NULL, *stream_attributes = NULL;
-    IMFMediaEngineEx *engine_ex = NULL;
-    IStream *memory = NULL;
+    IMFAttributes *config = NULL;
     BSTR source_name = NULL;
     CreateAttributesFn create_attributes = (CreateAttributesFn)GetProcAddress(platform, "MFCreateAttributes");
-    WrapStreamFn wrap_stream = (WrapStreamFn)GetProcAddress(platform, "MFCreateMFByteStreamOnStream");
-    if (!create_attributes || !wrap_stream) {
-        Record(L"MEDIA_SOURCE_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
-        return FALSE;
-    }
+    create_async_result = (CreateAsyncResultFn)GetProcAddress(platform, "MFCreateAsyncResult");
+    invoke_callback = (InvokeCallbackFn)GetProcAddress(platform, "MFInvokeCallback");
+    if (!create_attributes || !create_async_result || !invoke_callback)
+        return Record(L"MEDIA_ENGINE_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
 
-    if (!Require(L"MEDIA_ENGINE_ATTRIBUTES", create_attributes(&config, 5))) goto done;
+    if (!Require(L"MEDIA_ENGINE_ATTRIBUTES", create_attributes(&config, 6))) goto done;
     if (!Require(L"MEDIA_ENGINE_NOTIFY", IMFAttributes_SetUnknown(config, &MF_MEDIA_ENGINE_CALLBACK,
                                                                 (IUnknown *)&engine_notify))) goto done;
     if (!Require(L"NEED_KEY_NOTIFY", IMFAttributes_SetUnknown(config, &MF_MEDIA_ENGINE_NEEDKEY_CALLBACK,
@@ -573,41 +720,28 @@ static BOOL OpenProtectedSource(HMODULE platform, IMFMediaEngineClassFactoryEx *
                                                                     (IUnknown *)&protection_manager))) goto done;
     if (!Require(L"SET_PLAYBACK_WINDOW", IMFAttributes_SetUINT64(config, &MF_MEDIA_ENGINE_PLAYBACK_HWND,
                                                                  (UINT64)(UINT_PTR)playback_window))) goto done;
+    if (!Require(L"SET_SOURCE_EXTENSION", IMFAttributes_SetUnknown(config, &MF_MEDIA_ENGINE_EXTENSION,
+                                                                  (IUnknown *)&source_extension))) goto done;
     if (!Record(L"CREATE_PROTECTED_ENGINE", IMFMediaEngineClassFactoryEx_CreateInstance(
             factory, MF_MEDIA_ENGINE_FORCEMUTE, config, engine))) goto done;
-    if (!Require(L"MEDIA_ENGINE_EX", IMFMediaEngine_QueryInterface(*engine, &IID_IMFMediaEngineEx,
-                                                                 (void **)&engine_ex))) goto done;
-
-    memory = SHCreateMemStream(verified_fixture, FIXTURE_BYTES);
-    if (!Require(L"VERIFIED_FILE_STREAM", memory ? S_OK : E_OUTOFMEMORY)) goto done;
-    if (!Require(L"MF_BYTE_STREAM", wrap_stream(memory, stream))) goto done;
-    if (!Require(L"STREAM_ATTRIBUTES", IMFByteStream_QueryInterface(*stream, &IID_IMFAttributes,
-                                                                  (void **)&stream_attributes))) goto done;
-    if (!Require(L"STREAM_MIME", IMFAttributes_SetString(stream_attributes, &MF_BYTESTREAM_CONTENT_TYPE,
-                                                       L"video/mp4"))) goto done;
-    source_name = SysAllocString(path);
+    source_name = SysAllocString(source_id);
     if (!source_name) { Record(L"SOURCE_NAME", E_OUTOFMEMORY); goto done; }
     if (!Require(L"MEDIA_PRELOAD", IMFMediaEngine_SetPreload(*engine, MF_MEDIA_ENGINE_PRELOAD_AUTOMATIC))) goto done;
-    result = Record(L"SET_PROTECTED_SOURCE", IMFMediaEngineEx_SetSourceFromByteStream(engine_ex, *stream,
-                                                                                     source_name));
+    result = Record(L"SET_PROTECTED_SOURCE", IMFMediaEngine_SetSource(*engine, source_name));
 
 done:
     SysFreeString(source_name);
-    if (stream_attributes) IMFAttributes_Release(stream_attributes);
-    if (memory) IStream_Release(memory);
-    if (engine_ex) IMFMediaEngineEx_Release(engine_ex);
     if (config) IMFAttributes_Release(config);
     return result;
 }
 
 static void RunTest(void)
 {
-    HMODULE platform = NULL;
+    HMODULE platform = NULL, foundation = NULL;
     ShutdownFn shutdown = NULL;
     IMFMediaEngineClassFactoryEx *factory = NULL;
     IMFMediaEngine *engine = NULL;
     MediaEngineEme *eme = NULL;
-    IMFByteStream *stream = NULL;
     IMFMediaKeys *keys = NULL;
     IMFMediaKeySession *session = NULL;
     BSTR store = NULL, key_system = NULL, mime_type = NULL;
@@ -625,6 +759,9 @@ static void RunTest(void)
     if (!startup || !shutdown) { Record(L"MF_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND)); goto cleanup; }
     if (!Record(L"MF_STARTUP", startup(MF_VERSION, MFSTARTUP_FULL))) goto cleanup;
     mf_started = TRUE;
+    foundation = LoadLibraryExW(L"mf.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!foundation) { Record(L"LOAD_MF", LastErrorCode()); goto cleanup; }
+    if (!ResolveFixture(platform, foundation, &resolved_source)) goto cleanup;
     hr = CoCreateInstance(&CLSID_MFMediaEngineClassFactory, NULL, CLSCTX_INPROC_SERVER,
                           &IID_IMFMediaEngineClassFactoryEx, (void **)&factory);
     if (!Record(L"MEDIA_ENGINE_FACTORY_EX", hr)) goto cleanup;
@@ -642,7 +779,7 @@ static void RunTest(void)
     accepting_init_data = TRUE;
     playback_window = CreatePlaybackWindow();
     if (!Record(L"PROTECTED_PLAYBACK_WINDOW", playback_window ? S_OK : LastErrorCode())) goto cleanup;
-    if (!OpenProtectedSource(platform, factory, playback_window, &engine, &stream)) goto cleanup;
+    if (!OpenProtectedSource(platform, factory, playback_window, &engine)) goto cleanup;
     if (!WaitForCdm(L"WAIT_LOADED_METADATA", WAIT_METADATA, &need_key)) goto cleanup;
     USHORT ready = IMFMediaEngine_GetReadyState(engine);
     Record(L"MEDIA_ENGINE_READY_STATE", (HRESULT)ready);
@@ -665,11 +802,13 @@ cleanup:
     if (notify_event) {
         EnterCriticalSection(&notify_lock);
         accepting_events = FALSE;
+        BOOL handed_off = source_handed_off;
         ClearBytes(pending.message, pending.bytes);
         ClearBytes(pending.init_data, pending.init_bytes);
         pending.message = NULL;
         pending.init_data = NULL;
         LeaveCriticalSection(&notify_lock);
+        if (engine) Record(L"RESOLVED_SOURCE_HANDOFF", handed_off ? S_OK : S_FALSE);
     }
     if (session) {
         Record(L"KEY_SESSION_CLOSE", IMFMediaKeySession_Close(session));
@@ -680,7 +819,11 @@ cleanup:
         Record(L"MEDIA_ENGINE_SHUTDOWN", IMFMediaEngine_Shutdown(engine));
         IMFMediaEngine_Release(engine);
     }
-    if (stream) IMFByteStream_Release(stream);
+    if (resolved_source) {
+        hr = IMFMediaSource_Shutdown(resolved_source);
+        Record(L"SOURCE_SHUTDOWN", hr == MF_E_SHUTDOWN ? S_OK : hr);
+        IMFMediaSource_Release(resolved_source);
+    }
     if (playback_window) DestroyWindow(playback_window);
     if (keys) {
         Record(L"MEDIA_KEYS_SHUTDOWN", IMFMediaKeys_Shutdown(keys));
@@ -696,6 +839,7 @@ cleanup:
     SysFreeString(store);
     if (mf_started) Record(L"MF_SHUTDOWN", shutdown());
     CoUninitialize();
+    if (foundation) FreeLibrary(foundation);
     if (platform) FreeLibrary(platform);
 }
 
@@ -722,13 +866,12 @@ void WINAPI LicenseEntry(void)
     heap = GetProcessHeap();
     HRESULT hr = PickSample();
     if (hr == S_FALSE) ExitProcess(0);
-    if (Record(L"PICK_FIXTURE", hr) && Record(L"VERIFY_MICROSOFT_FIXTURE", LoadFixture())) {
-        int answer = MessageBoxW(NULL, L"이 파일의 라이선스 요청을 Microsoft 공식 테스트 서버에 보냅니다.\r\n"
+    if (Record(L"PICK_FIXTURE", hr)) {
+        int answer = MessageBoxW(NULL, L"공식 샘플을 확인한 뒤 Microsoft 테스트 서버에 라이선스를 요청합니다.\r\n"
             L"응답이 올 때까지 잠시 기다려 주세요. 검사를 시작할까요?", title, MB_YESNO | MB_ICONQUESTION);
         if (answer != IDYES) ExitProcess(0);
         RunTest();
     }
-    if (verified_fixture) HeapFree(heap, 0, verified_fixture);
     Append(L"\r\nCtrl+C로 진단 결과를 복사할 수 있습니다.");
     MessageBoxW(NULL, report, title, MB_OK | MB_ICONINFORMATION);
     ExitProcess(0);
