@@ -1,3 +1,5 @@
+> **보관된 Store 앱 소스입니다.** 2026-12-05 사용자 지시에 따라 현재 대상은 `samples/DesktopProbe`의 ARM32 Windows desktop EXE입니다. 이 프로젝트/APPX CI를 재개하지 않습니다.
+
 # Windows RT 8.1 미디어 진단 PoC
 
 `NetflixRT.Poc.Sample.csproj`는 실제 Windows 8.1 도구 설치와 공식 legacy 프로젝트 구조를 확인한 뒤 작성한 C# 5/ARM Store App이다. GitHub Windows CI에서 빌드하며, 최신 검증 결과는 루트 README와 `docs/CHECKPOINT.md`를 따른다. 소스 존재나 패키지 생성만으로 서명·설치·실기기 재생 성공을 뜻하지 않는다.

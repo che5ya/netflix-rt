@@ -17,3 +17,11 @@ A project-wide open-source license has not been selected. MIT was a proposal in
 the handoff, not a confirmed licensing decision. No upstream MIT license grants
 rights over this entire project. Resolve first-party licensing, per-file third-party
 attribution and SDK redistribution terms before public distribution.
+
+The native DesktopProbe is compiled with pinned LLVM/MinGW host tools. It uses
+MinGW-w64 Win32 declarations and system import libraries, with no CRT startup
+or CRT runtime libraries linked. The upstream MinGW-w64 runtime notice bundle
+is included unchanged in the diagnostic package for attribution; this does not
+mean every listed runtime component is used. See
+docs/licenses/COPYING.MinGW-w64-runtime.txt and scripts/desktop-toolchain.json.
+No Microsoft SDK binary or compiler executable is redistributed in the package.

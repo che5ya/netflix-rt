@@ -1,0 +1,11 @@
+{
+  "name": "LLVM MinGW",
+  "tag": "20261202",
+  "source_commit": "10242c0ae0aa9b25d29b26065d04165da17d1f90",
+  "archive_root": "llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64",
+  "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64.tar.xz",
+  "bytes": 84052328,
+  "sha256": "a6e2251b0e80035795726afe6b8f5be7c095826ff28434188ce18c4b82f0802b",
+  "digest_source": "GitHub release asset digest from mstorsjo/llvm-mingw tag 20261202",
+  "note": "Linux host compiler only. The UCRT-labelled distribution supplies ARM tools/headers/import libraries; the probe uses no CRT startup or runtime libraries. PE imports are independently checked."
+}

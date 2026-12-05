@@ -1,0 +1,5 @@
+{
+  "kernel32.dll": ["ExitProcess", "FreeLibrary", "GetLastError", "GetModuleHandleW", "GetProcAddress", "LoadLibraryExW"],
+  "user32.dll": ["CreateWindowExW", "DefWindowProcW", "DestroyWindow", "DispatchMessageW", "GetMessageW", "IsDialogMessageW", "LoadCursorW", "MessageBoxW", "PostQuitMessage", "RegisterClassExW", "SendMessageW", "ShowWindow", "TranslateMessage", "UpdateWindow"],
+  "gdi32.dll": ["GetStockObject"]
+}

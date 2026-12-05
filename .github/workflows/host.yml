@@ -1,10 +1,10 @@
-name: Host logic (not ARM or DRM)
+name: Historical CSharp logic (not desktop execution)
 on:
   workflow_dispatch:
   push:
-    paths: ['samples/**', 'tests/**', 'scripts/test-host.sh', 'global.json', 'NuGet.Config', '.github/workflows/host.yml']
+    paths: ['samples/PlayReadyPoC/Logic/**', 'tests/HostTests/**', 'scripts/test-host.sh', 'global.json', 'NuGet.Config', '.github/workflows/host.yml']
   pull_request:
-    paths: ['samples/**', 'tests/**', 'scripts/test-host.sh', 'global.json', 'NuGet.Config', '.github/workflows/host.yml']
+    paths: ['samples/PlayReadyPoC/Logic/**', 'tests/HostTests/**', 'scripts/test-host.sh', 'global.json', 'NuGet.Config', '.github/workflows/host.yml']
 permissions:
   contents: read
 jobs:

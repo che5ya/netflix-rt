@@ -1,5 +1,7 @@
 # 공식 테스트 콘텐츠 PoC 시험
 
+> **2026-12-05 전환:** 아래 Store/APPX 내용은 과거 기록이다. 현재 배포 대상은 ARM32 desktop EXE이며 [데스크톱 빌드](DESKTOP_BUILD.md)와 [실행 안내](DESKTOP_QUICKSTART.md)를 우선한다. Store PlayReady SDK의 desktop 사용 가능성은 입증되지 않았다.
+
 실행 순서: Windows 도구 확인 → ARM 빌드/정상 서명 → RT 설치/실행 → 비보호 T-001 → 보호 T-002 → 실패 처리 T-003 → adaptive/DASH 별도 시험. 소스 파일이나 호스트 테스트만으로 다음 게이트를 통과시키지 않는다.
 
 ## 선행 기록

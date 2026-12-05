@@ -1,0 +1,36 @@
+name: Build Windows RT 8.1 ARM32 desktop probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-arm32-probe
+  cancel-in-progress: false
+jobs:
+  native-desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and install pinned Linux cross compiler
+        run: python3 scripts/install-desktop-tools.py
+      - name: Build native ARM32 desktop EXE and inspect PE
+        run: python3 scripts/build-desktop.py
+      - name: Reject wrong-architecture and Store/Windows 10 artifacts
+        run: python3 tests/DesktopBinary/check_rejections.py
+      - name: Publish compact verification evidence
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('artifacts/desktop-probe/package/build-report.json').read_text())
+          keys = ['status', 'machine', 'format', 'os_version', 'subsystem_version', 'appcontainer', 'clr', 'crt_runtime_dependency', 'signature', 'bytes', 'sha256', 'source_commit', 'source_dirty', 'rt_desktop_launch']
+          print('::notice title=Desktop probe result::' + json.dumps({key: report[key] for key in keys}))
+          PY
+      - name: Upload desktop probe with clear device-test status
+        uses: actions/upload-artifact@v4
+        with:
+          name: NetflixRT-DesktopProbe-ARM32-${{ github.run_id }}
+          path: artifacts/desktop-probe/package/
+          retention-days: 7
+          if-no-files-found: error

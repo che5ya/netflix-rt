@@ -1,5 +1,7 @@
 # PlayReady / 미디어 경로 조사
 
+> **2026-12-05 전환:** 아래 Store/APPX 내용은 과거 기록이다. 현재 배포 대상은 ARM32 desktop EXE이며 [데스크톱 빌드](DESKTOP_BUILD.md)와 [실행 안내](DESKTOP_QUICKSTART.md)를 우선한다. Store PlayReady SDK의 desktop 사용 가능성은 입증되지 않았다.
+
 조사일: 2026-12-04 KST. 공식 설명, 실제 설치/호출, 실기기 결과를 구별한다.
 
 ## 확보한 근거

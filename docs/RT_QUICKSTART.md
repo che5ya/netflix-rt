@@ -1,5 +1,7 @@
 # Surface RT 8.1 미디어 진단 앱
 
+> **2026-12-05 전환:** 아래 Store/APPX 내용은 과거 기록이다. 현재 배포 대상은 ARM32 desktop EXE이며 [데스크톱 빌드](DESKTOP_BUILD.md)와 [실행 안내](DESKTOP_QUICKSTART.md)를 우선한다. Store PlayReady SDK의 desktop 사용 가능성은 입증되지 않았다.
+
 이 패키지는 **Windows RT 8.1 / ARM32 비보호 MP4 테스트용**이다. Netflix 로그인·재생과 PlayReady 보호 재생은 구현하지 않았다. 실제 RT 설치·재생은 아직 확인하지 않았다.
 
 ## 파일

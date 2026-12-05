@@ -2,6 +2,10 @@
 
 근거: [사용자 제공 핸드오프](HANDOFF.md), 2026-12-04 KST. 이번 구현 범위는 M0/M1, M2/M3 준비다.
 
+## 최신 변경 — 2026-12-05
+
+사용자는 ARM32 Windows 데스크톱 EXE를 필수로 지정했다. 이 결정이 아래 원본의 C#/XAML Store App 제안을 대체한다. APPX/AppContainer 빌드는 중단한다. 기존 Store SDK 보호 경로는 desktop에서 다시 입증해야 한다. 상세 기준은 [DESKTOP_BUILD](DESKTOP_BUILD.md).
+
 ## 확정 조건
 
 - Windows RT 8.1, ARM32/ARMv7, Surface RT 1세대 Tegra 3 / 2 GB / 1366×768.

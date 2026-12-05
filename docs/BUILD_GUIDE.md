@@ -1,5 +1,7 @@
 # Windows RT 8.1 클라우드 빌드
 
+> **2026-12-05 전환:** 아래 Store/APPX 내용은 과거 기록이다. 현재 배포 대상은 ARM32 desktop EXE이며 [데스크톱 빌드](DESKTOP_BUILD.md)와 [실행 안내](DESKTOP_QUICKSTART.md)를 우선한다. Store PlayReady SDK의 desktop 사용 가능성은 입증되지 않았다.
+
 기본 경로는 **GitHub Actions의 Windows 실행기**다. 로컬 Windows 개발 환경, 별도 VM, 새 계정이나 추가 secret은 필요하지 않다. 개인 PC 전원을 꺼도 이미 시작한 Actions 작업은 GitHub에서 진행된다. 이 대화의 연결/자동 후속 작업 지속은 별개이며, 중단 후에는 `CHECKPOINT.md`와 실제 run 상태를 확인한다.
 
 ## 자동 빌드
