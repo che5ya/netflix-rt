@@ -22,7 +22,7 @@ logman query providers | findstr /i /l /c:"MediaFoundation" /c:"Media Foundation
 
 1. Surface RT에서 **Windows PowerShell을 관리자 권한으로 실행**하고 아래 블록을 통째로 붙여 넣습니다. 두 공급자만 대상으로 최대 16MB의 임시 순환 로그를 시작합니다. [Microsoft 추적 세션 권한](https://learn.microsoft.com/windows/win32/etw/controlling-event-tracing-sessions) · [Microsoft 추적 시작 옵션](https://learn.microsoft.com/windows-server/administration/windows-commands/logman-create-trace)
 2. `Run DesktopLicense from Explorer`가 표시되면 평소처럼 탐색기에서 기존 `NetflixRT.DesktopLicense.exe`를 열고 **예**를 누릅니다. 결과 창이 뜨면 PowerShell 창에서 Enter를 눌러 추적을 끝냅니다.
-3. `Count`와 `Name` 표만 공유합니다. `Name`에는 공급자, 이벤트 ID, 수준이 차례로 표시됩니다. `NO_MEDIA_EVENTS`나 명령 오류가 나오면 그 결과를 공유합니다. 원본 ETL은 기기의 임시 폴더에 보관합니다. [Microsoft ETL 읽기 안내](https://learn.microsoft.com/powershell/module/microsoft.powershell.diagnostics/get-winevent?view=powershell-5.1)
+3. `Count`와 `Name` 표만 공유합니다. `Name`에는 공급자, 이벤트 ID, 수준이 차례로 표시됩니다. `NO_READABLE_EVENTS`가 나오면 아래 ETL 재확인 절차를 사용합니다. `NO_MEDIA_EVENTS`나 다른 명령 오류는 해당 결과를 공유합니다. 원본 ETL은 기기의 임시 폴더에 보관합니다. [Microsoft ETL 읽기 안내](https://learn.microsoft.com/powershell/module/microsoft.powershell.diagnostics/get-winevent?view=powershell-5.1)
 
 ```powershell
 & {
@@ -51,10 +51,67 @@ logman query providers | findstr /i /l /c:"MediaFoundation" /c:"Media Foundation
     $etl = Get-ChildItem -LiteralPath $folder -Filter '*.etl' | Select-Object -First 1
     if (-not $etl) { throw 'ETL_NOT_FOUND' }
 
-    $events = @(Get-WinEvent -Path $etl.FullName -Oldest -ErrorAction Stop |
+    try {
+        $records = Get-WinEvent -Path $etl.FullName -Oldest -ErrorAction Stop
+    } catch {
+        if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound,*') { throw }
+        'NO_READABLE_EVENTS'
+        return
+    }
+
+    $events = @($records |
         Where-Object { $_.ProviderId -and $providers.ContainsKey($_.ProviderId) } |
         Select-Object @{Name = 'Provider'; Expression = { $providers[$_.ProviderId] }}, Id, Level)
     if ($events.Count -eq 0) { 'NO_MEDIA_EVENTS'; return }
     $events | Group-Object Provider, Id, Level -NoElement | Format-Table Count, Name -AutoSize
+}
+```
+
+## 기존 ETL 다시 읽기
+
+Surface RT의 ARM32 PowerShell 7.1.7에서 `logman`은 시작과 종료에 성공했고 `Get-WinEvent`는 이벤트를 반환하지 않았습니다. 아래 블록은 `NetflixRT-Media-*` 폴더에 가장 최근에 저장된 ETL을 Windows의 `tracerpt`로 다시 읽습니다. EXE를 다시 실행할 필요는 없습니다. `TRACERPT_RECORDS`에는 추적 자체의 기록도 포함될 수 있습니다. 이 줄과 `Count` 표 또는 오류 코드만 공유합니다. ETL과 XML은 기기의 임시 폴더에 보관합니다. [Microsoft tracerpt 명령](https://learn.microsoft.com/windows-server/administration/windows-commands/tracerpt)
+
+```powershell
+& {
+    $converter = Get-Command tracerpt.exe -CommandType Application -ErrorAction SilentlyContinue
+    if (-not $converter) { 'TRACERPT_NOT_FOUND'; return }
+    $etl = Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'NetflixRT-Media-*' |
+        ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -File -Filter '*.etl' } |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $etl) { 'ETL_NOT_FOUND'; return }
+
+    $dump = Join-Path $etl.DirectoryName 'trace-detail.xml'
+    & $converter.Source $etl.FullName -lr -of XML -o $dump -y
+    if ($LASTEXITCODE -ne 0) { "TRACERPT_EXIT $LASTEXITCODE"; return }
+
+    $trace = New-Object System.Xml.XmlDocument
+    try {
+        $trace.Load($dump)
+    } catch {
+        'TRACERPT_XML_READ_FAILED'
+        return
+    }
+    $systems = $trace.SelectNodes("//*[local-name()='Event']/*[local-name()='System']")
+    "TRACERPT_RECORDS $($systems.Count)"
+    $mediaEvents = @(foreach ($system in $systems) {
+        $provider = $system.SelectSingleNode("*[local-name()='Provider']")
+        if (-not $provider) { continue }
+        $guid = $provider.GetAttribute('Guid').Trim([char[]]'{}')
+        $name = $provider.GetAttribute('Name')
+        if ($guid -eq 'bc97b970-d001-482f-8745-b8d7d5759f99' -or $name -eq 'Microsoft-Windows-MediaFoundation-Platform') {
+            $label = 'Platform'
+        } elseif ($guid -eq 'b65471e1-019d-436f-bc38-e15fa8e87f53' -or $name -eq 'Microsoft-Windows-MediaFoundation-PlayAPI') {
+            $label = 'PlayAPI'
+        } else {
+            continue
+        }
+        [pscustomobject]@{
+            Provider = $label
+            Id = $system.SelectSingleNode("*[local-name()='EventID']").InnerText -as [int]
+            Level = $system.SelectSingleNode("*[local-name()='Level']").InnerText -as [int]
+        }
+    })
+    if ($mediaEvents.Count -eq 0) { 'NO_MEDIA_EVENTS'; return }
+    $mediaEvents | Group-Object Provider, Id, Level -NoElement | Format-Table Count, Name -AutoSize
 }
 ```
