@@ -40,7 +40,7 @@ GitHub에서 **Build Windows RT 8.1 ARM32 desktop probe**를 수동 실행하면
 
 `--pmp`는 보호 미디어 세션 생성·종료를 확인하는 `NetflixRT.DesktopPmp.exe`를 빌드한다. 이 진단도 같은 GitHub 작업에서 14일 보관한다. [보호 미디어 세션 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47519602892/artifacts/15931709777) · [시험 안내](docs/DESKTOP_PMP_TEST.md)
 
-`--playready`는 Windows 8.1의 PlayReady 지원 조회와 공식 보호 파일 인식을 시험하는 `NetflixRT.DesktopPlayReady.exe`를 빌드한다. [PlayReady 호환성 시험](docs/DESKTOP_PLAYREADY_TEST.md)
+`--playready`는 Windows 8.1의 PlayReady 지원 조회와 공식 보호 파일 인식을 시험하는 `NetflixRT.DesktopPlayReady.exe`를 빌드한다. [PlayReady 호환성 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47526895138/artifacts/15936035417) · [시험 안내](docs/DESKTOP_PLAYREADY_TEST.md)
 
 ## 자료
 

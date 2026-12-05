@@ -48,6 +48,8 @@
 
 보호 미디어 세션 진단 CI는 소스 `c714d0e27f0387235e6822bf513123c7e4ef1c2d`에서 ARM32 빌드와 대상 검사 6개를 통과했다. Cloud와 CI의 EXE SHA-256은 `1dba0d7a0eea847fad1f7d3f010530c7938487ba512cd309066f385f40b8e6e8`로 일치했다. 사진 속 탐색기 폴더에 해당 CI 실행 번호가 표시된다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47519602892) · [보호 미디어 세션 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47519602892/artifacts/15931709777)
 
+PlayReady 호환성 진단 CI는 소스 `089ffc2db9d4f1df3438aacdd8d35a172e86d0cc`에서 ARM32 빌드와 대상 검사 6개를 통과했다. Cloud와 CI의 EXE SHA-256은 `69723c1e9c2b7fb6c774bd2805be16ba609537ddfe703f9fee8b86cd7eb521bf`로 일치했다. `PLAYREADY_TYPE`과 `SOURCE_PROTECTION` 실기기 결과는 대기 중이다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47526895138) · [PlayReady 호환성 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47526895138/artifacts/15936035417)
+
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
 
 2026-12-05 사용자가 저장소를 `che5ya/netflix-rt`로 rename하고 Public으로 변경했다. API에서 동일 repository ID와 `private=false`, 기본 branch `main`, 쓰기 권한을 확인했다. origin은 `https://github.com/che5ya/netflix-rt.git`로 갱신했고 checkout 경로는 `/workspace/NetflixRT`다. 현재 문서·다운로드 링크도 새 주소로 갱신했다. 과거 보고의 이전 이름/private 표시는 당시 기록이다.
