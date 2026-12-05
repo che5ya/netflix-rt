@@ -21,6 +21,7 @@ typedef HRESULT (WINAPI *StartupFn)(ULONG, DWORD);
 typedef HRESULT (WINAPI *ShutdownFn)(void);
 typedef HRESULT (WINAPI *CreateAttributesFn)(IMFAttributes **, UINT32);
 typedef HRESULT (WINAPI *CreatePmpFn)(DWORD, IMFAttributes *, IMFMediaSession **, IMFActivate **);
+typedef HRESULT (WINAPI *CreateSessionFn)(IMFAttributes *, IMFMediaSession **);
 typedef HRESULT (WINAPI *CreateTopologyFn)(IMFTopology **);
 typedef HRESULT (WINAPI *CreateNodeFn)(MF_TOPOLOGY_TYPE, IMFTopologyNode **);
 typedef HRESULT (WINAPI *CreateRendererFn)(HWND, IMFActivate **);
@@ -46,11 +47,12 @@ typedef struct {
 } ContentEnablerVtbl;
 struct ContentEnabler { const ContentEnablerVtbl *lpVtbl; };
 
-static const WCHAR title[] = L"NetflixRT · PlayReady 보호 세션 (PMP CENC)";
-static WCHAR path[MAX_PATH], report[1600];
+static const WCHAR title[] = L"NetflixRT · 비보호 영상 대조 시험 (PMP Control)";
+static WCHAR path[MAX_PATH], report[2400];
 static unsigned report_length;
 static OPENFILENAMEW picker;
 static WNDCLASSEXW window_class;
+static ATOM video_class;
 static BOOL cancelled;
 
 static SRWLOCK enable_lock = SRWLOCK_INIT;
@@ -92,7 +94,7 @@ static HRESULT LastErrorCode(void)
 }
 
 #include "../shared/protected_fixture.h"
-#include "cenc_download.h"
+#include "fixture_download.h"
 
 static ULONG STDMETHODCALLTYPE ManagerAddRef(ProtectionManager *self)
 {
@@ -197,16 +199,20 @@ static LRESULT CALLBACK VideoWindowProc(HWND hwnd, UINT message, WPARAM wparam, 
     return DefWindowProcW(hwnd, message, wparam, lparam);
 }
 
-static HWND CreateVideoWindow(void)
+static HWND CreateVideoWindow(BOOL protected_session)
 {
-    window_class.cbSize = sizeof(window_class);
-    window_class.hInstance = GetModuleHandleW(NULL);
-    window_class.lpfnWndProc = VideoWindowProc;
-    window_class.hCursor = LoadCursorW(NULL, IDC_ARROW);
-    window_class.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
-    window_class.lpszClassName = L"NetflixRT.ProtectedTopology";
-    if (!RegisterClassExW(&window_class)) return NULL;
-    return CreateWindowExW(0, window_class.lpszClassName, title, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
+    if (!video_class) {
+        window_class.cbSize = sizeof(window_class);
+        window_class.hInstance = GetModuleHandleW(NULL);
+        window_class.lpfnWndProc = VideoWindowProc;
+        window_class.hCursor = LoadCursorW(NULL, IDC_ARROW);
+        window_class.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+        window_class.lpszClassName = L"NetflixRT.ProtectedTopology";
+        video_class = RegisterClassExW(&window_class);
+        if (!video_class) return NULL;
+    }
+    const WCHAR *caption = protected_session ? L"NetflixRT · 보호 미디어 세션" : L"NetflixRT · 일반 미디어 세션";
+    return CreateWindowExW(0, window_class.lpszClassName, caption, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
                            CW_USEDEFAULT, CW_USEDEFAULT, 448, 320, NULL, NULL, window_class.hInstance, NULL);
 }
 
@@ -242,7 +248,7 @@ static HRESULT SelectVideo(IMFPresentationDescriptor *descriptor, IMFStreamDescr
     return *video ? S_OK : MF_E_INVALIDMEDIATYPE;
 }
 
-static BOOL BuildVideoTopology(HMODULE foundation, HWND window, IMFMediaSource *source,
+static BOOL BuildVideoTopology(HMODULE foundation, HWND window, IMFMediaSource *source, BOOL protected_content,
                               IMFTopology **topology)
 {
     CreateTopologyFn create_topology = (CreateTopologyFn)GetProcAddress(foundation, "MFCreateTopology");
@@ -260,8 +266,8 @@ static BOOL BuildVideoTopology(HMODULE foundation, HWND window, IMFMediaSource *
     if (!Require(L"VIDEO_PRESENTATION", IMFMediaSource_CreatePresentationDescriptor(source, &descriptor)))
         goto done;
     if (!Record(L"SELECT_VIDEO_STREAM", SelectVideo(descriptor, &video))) goto done;
-    HRESULT hr = require_protected(descriptor);
-    if (!Record(L"VIDEO_REQUIRES_PMP", hr == S_FALSE ? E_UNEXPECTED : hr)) goto done;
+    const WCHAR *stage = protected_content ? L"VIDEO_REQUIRES_PMP" : L"VERIFY_CLEAR_VIDEO";
+    if (!CheckFixtureProtection(require_protected, descriptor, protected_content, stage)) goto done;
     if (!Record(L"CREATE_VIDEO_RENDERER", create_renderer(window, &renderer))) goto done;
     if (!Require(L"CREATE_TOPOLOGY", create_topology(topology))) goto done;
     if (!Require(L"CREATE_SOURCE_NODE", create_node(MF_TOPOLOGY_SOURCESTREAM_NODE, &input))) goto done;
@@ -276,7 +282,7 @@ static BOOL BuildVideoTopology(HMODULE foundation, HWND window, IMFMediaSource *
     if (!Require(L"SET_RENDERER_STREAM_ID", IMFTopologyNode_SetUINT32(output, &MF_TOPONODE_STREAMID, 0))) goto done;
     if (!Require(L"ADD_SOURCE_NODE", IMFTopology_AddNode(*topology, input))) goto done;
     if (!Require(L"ADD_RENDERER_NODE", IMFTopology_AddNode(*topology, output))) goto done;
-    ok = Record(L"CONNECT_PROTECTED_VIDEO", IMFTopologyNode_ConnectOutput(input, 0, output, 0));
+    ok = Record(L"CONNECT_VIDEO", IMFTopologyNode_ConnectOutput(input, 0, output, 0));
 
 done:
     if (output) IMFTopologyNode_Release(output);
@@ -309,24 +315,24 @@ static BOOL PollSession(IMFMediaSession *session, SessionProgress *progress)
     IMFMediaEvent_Release(event);
     if (!Require(L"READ_SESSION_EVENT", hr)) return FALSE;
     if (FAILED(status) || type == MEError) {
-        Record(L"PMP_FAILED_EVENT", (HRESULT)type);
-        return Record(L"PMP_EVENT_STATUS", FAILED(status) ? status : E_FAIL);
+        Record(L"SESSION_FAILED_EVENT", (HRESULT)type);
+        return Record(L"SESSION_EVENT_STATUS", FAILED(status) ? status : E_FAIL);
     }
 
-    if (type == MESessionTopologySet) Record(L"PMP_TOPOLOGY_SET", status);
+    if (type == MESessionTopologySet) Record(L"SESSION_TOPOLOGY_SET", status);
     if (topology_status == MF_TOPOSTATUS_READY && !progress->start_requested) {
         static const PROPVARIANT start = {0};
-        Record(L"PMP_TOPOLOGY_READY", S_OK);
+        Record(L"SESSION_TOPOLOGY_READY", S_OK);
         progress->start_requested = TRUE;
-        return Record(L"PMP_START", IMFMediaSession_Start(session, NULL, &start));
+        return Record(L"SESSION_START", IMFMediaSession_Start(session, NULL, &start));
     }
     if (type == MESessionStarted && !progress->started) {
-        Record(L"PMP_SESSION_STARTED", status);
+        Record(L"SESSION_STARTED", status);
         progress->playback_start = GetTickCount();
         progress->started = TRUE;
     }
     if (type == MEEndOfPresentation || type == MESessionEnded) {
-        Record(L"PMP_PRESENTATION_ENDED", status);
+        Record(L"SESSION_PRESENTATION_ENDED", status);
         return FALSE;
     }
     return TRUE;
@@ -337,22 +343,23 @@ static void WatchSession(IMFMediaSession *session)
     DWORD deadline_start = GetTickCount();
     SessionProgress progress = {0};
     for (;;) {
-        if (cancelled) { Record(L"PMP_WAIT", HRESULT_FROM_WIN32(ERROR_CANCELLED)); return; }
+        if (cancelled) { Record(L"SESSION_WAIT", HRESULT_FROM_WIN32(ERROR_CANCELLED)); return; }
         if (FinishEnable(TRUE)) return;
         if (!PollSession(session, &progress)) return;
         DWORD now = GetTickCount();
         if (progress.started && now - progress.playback_start >= 5000) {
-            Record(L"PMP_OBSERVATION_COMPLETED", S_OK);
+            Record(L"SESSION_OBSERVATION_COMPLETED", S_OK);
             return;
         }
-        if (now - deadline_start >= 30000) { Record(L"PMP_WAIT", HRESULT_FROM_WIN32(ERROR_TIMEOUT)); return; }
+        if (now - deadline_start >= 30000) { Record(L"SESSION_WAIT", HRESULT_FROM_WIN32(ERROR_TIMEOUT)); return; }
 
         DWORD wait = MsgWaitForMultipleObjectsEx(0, NULL, 50, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-        if (wait == WAIT_FAILED) { Record(L"PMP_WINDOW_WAIT", LastErrorCode()); return; }
+        if (wait == WAIT_FAILED) { Record(L"SESSION_WINDOW_WAIT", LastErrorCode()); return; }
         MSG message;
         if (wait == WAIT_OBJECT_0 && PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
             if (message.message == WM_QUIT) {
-                Record(L"PMP_WAIT", HRESULT_FROM_WIN32(ERROR_CANCELLED));
+                cancelled = TRUE;
+                Record(L"SESSION_WAIT", HRESULT_FROM_WIN32(ERROR_CANCELLED));
                 return;
             }
             TranslateMessage(&message);
@@ -361,17 +368,54 @@ static void WatchSession(IMFMediaSession *session)
     }
 }
 
-static void RunProbe(void)
+static BOOL OpenSession(HMODULE platform, HMODULE foundation, BOOL protected_session, IMFMediaSession **session)
+{
+    if (!protected_session) {
+        CreateSessionFn create = (CreateSessionFn)GetProcAddress(foundation, "MFCreateMediaSession");
+        if (!create) return Record(L"SESSION_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
+        HRESULT hr = create(NULL, session);
+        return Record(L"STANDARD_SESSION_CREATE", SUCCEEDED(hr) && !*session ? E_UNEXPECTED : hr);
+    }
+
+    CreateAttributesFn create_attributes = (CreateAttributesFn)GetProcAddress(platform, "MFCreateAttributes");
+    CreatePmpFn create_pmp = (CreatePmpFn)GetProcAddress(foundation, "MFCreatePMPMediaSession");
+    create_result = (CreateResultFn)GetProcAddress(platform, "MFCreateAsyncResult");
+    invoke_callback = (InvokeCallbackFn)GetProcAddress(platform, "MFInvokeCallback");
+    if (!create_attributes || !create_pmp || !create_result || !invoke_callback)
+        return Record(L"PMP_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
+
+    IMFAttributes *attributes = NULL;
+    if (!Require(L"PMP_ATTRIBUTES", create_attributes(&attributes, 1))) return FALSE;
+    BOOL ok = Require(L"PMP_PROTECTION_MANAGER", IMFAttributes_SetUnknown(attributes, &session_protection_manager,
+                                                                        (IUnknown *)&protection_manager));
+    if (ok) {
+        IMFActivate *startup_enabler = NULL;
+        AcquireSRWLockExclusive(&enable_lock);
+        accepting_enable = TRUE;
+        ReleaseSRWLockExclusive(&enable_lock);
+        HRESULT hr = create_pmp(0, attributes, session, &startup_enabler);
+        if (startup_enabler) {
+            Record(L"PMP_STARTUP_ENABLER", S_OK);
+            InspectEnabler(startup_enabler);
+            IMFActivate_Release(startup_enabler);
+        }
+        ok = Record(L"PMP_CREATE", SUCCEEDED(hr) && !*session ? E_UNEXPECTED : hr);
+    }
+    IMFAttributes_Release(attributes);
+    return ok;
+}
+
+static void RunProbe(const TestFixture *const *allowed, size_t allowed_count, BOOL protected_session)
 {
     HMODULE platform = NULL, foundation = NULL;
-    IMFAttributes *attributes = NULL;
     IMFMediaSource *source = NULL;
+    const TestFixture *verified = NULL;
     IMFTopology *topology = NULL;
     IMFMediaSession *session = NULL;
-    IMFActivate *startup_enabler = NULL;
     HWND window = NULL;
     ShutdownFn shutdown = NULL;
     BOOL mf_started = FALSE;
+    cancelled = FALSE;
 
     HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     if (!Record(L"COM_INIT_STA", hr)) return;
@@ -382,46 +426,27 @@ static void RunProbe(void)
 
     StartupFn startup = (StartupFn)GetProcAddress(platform, "MFStartup");
     shutdown = (ShutdownFn)GetProcAddress(platform, "MFShutdown");
-    CreateAttributesFn create_attributes = (CreateAttributesFn)GetProcAddress(platform, "MFCreateAttributes");
-    CreatePmpFn create_pmp = (CreatePmpFn)GetProcAddress(foundation, "MFCreatePMPMediaSession");
-    create_result = (CreateResultFn)GetProcAddress(platform, "MFCreateAsyncResult");
-    invoke_callback = (InvokeCallbackFn)GetProcAddress(platform, "MFInvokeCallback");
-    if (!startup || !shutdown || !create_attributes || !create_pmp || !create_result || !invoke_callback) {
-        Record(L"PMP_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
+    if (!startup || !shutdown) {
+        Record(L"MF_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
         goto done;
     }
     if (!Record(L"MF_STARTUP", startup(MF_VERSION, MFSTARTUP_FULL))) goto done;
     mf_started = TRUE;
-    static const ProtectedFixture *const allowed[] = { &speedway_fixture, &tears_fixture };
-    if (!ResolveFixture(platform, foundation, path, GetProcessHeap(), allowed, ARRAYSIZE(allowed), &source)) goto done;
-    window = CreateVideoWindow();
+    if (!ResolveFixture(platform, foundation, path, GetProcessHeap(), allowed, allowed_count, &source, &verified))
+        goto done;
+    window = CreateVideoWindow(protected_session);
     if (!Record(L"VIDEO_WINDOW", window ? S_OK : LastErrorCode())) goto done;
-    if (!BuildVideoTopology(foundation, window, source, &topology)) goto done;
-
-    if (!Require(L"PMP_ATTRIBUTES", create_attributes(&attributes, 1))) goto done;
-    if (!Require(L"PMP_PROTECTION_MANAGER", IMFAttributes_SetUnknown(attributes, &session_protection_manager,
-                                                                    (IUnknown *)&protection_manager))) goto done;
-    AcquireSRWLockExclusive(&enable_lock);
-    accepting_enable = TRUE;
-    ReleaseSRWLockExclusive(&enable_lock);
-    hr = create_pmp(0, attributes, &session, &startup_enabler);
-    if (startup_enabler) {
-        Record(L"PMP_STARTUP_ENABLER", S_OK);
-        InspectEnabler(startup_enabler);
-    }
-    if (SUCCEEDED(hr) && !session) hr = E_UNEXPECTED;
-    if (!Record(L"PMP_CREATE", hr)) goto done;
-    if (!Record(L"PMP_SET_TOPOLOGY", IMFMediaSession_SetTopology(session, 0, topology))) goto done;
+    if (!BuildVideoTopology(foundation, window, source, verified->protected_content, &topology)) goto done;
+    if (!OpenSession(platform, foundation, protected_session, &session)) goto done;
+    if (!Record(L"SESSION_SUBMIT_TOPOLOGY", IMFMediaSession_SetTopology(session, 0, topology))) goto done;
     WatchSession(session);
 
 done:
     FinishEnable(FALSE);
     if (session) {
-        Record(L"PMP_SHUTDOWN", IMFMediaSession_Shutdown(session));
+        Record(L"SESSION_SHUTDOWN", IMFMediaSession_Shutdown(session));
         IMFMediaSession_Release(session);
     }
-    if (startup_enabler) IMFActivate_Release(startup_enabler);
-    if (attributes) IMFAttributes_Release(attributes);
     if (topology) IMFTopology_Release(topology);
     if (source) {
         hr = IMFMediaSource_Shutdown(source);
@@ -435,13 +460,14 @@ done:
     if (platform) FreeLibrary(platform);
 }
 
-static HRESULT PickSample(void)
+static HRESULT PickSample(BOOL clear)
 {
     HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     if (FAILED(hr)) return hr;
     picker.lStructSize = sizeof(picker);
-    picker.lpstrTitle = L"Microsoft 공식 보호 시험 파일 선택";
-    picker.lpstrFilter = L"공식 보호 시험 파일 (*.mp4, *.ismv)\0*.mp4;*.ismv\0";
+    picker.lpstrTitle = clear ? L"비보호 LadyWashington_MultiLang.mp4 선택" : L"Microsoft 공식 보호 시험 파일 선택";
+    picker.lpstrFilter = clear ? L"비보호 시험 파일 (*.mp4)\0*.mp4\0"
+                               : L"공식 보호 시험 파일 (*.mp4, *.ismv)\0*.mp4;*.ismv\0";
     picker.lpstrFile = path;
     picker.nMaxFile = ARRAYSIZE(path);
     picker.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
@@ -453,7 +479,7 @@ static HRESULT PickSample(void)
     return hr;
 }
 
-static HRESULT WriteTemporaryFixture(const BYTE *data, WCHAR *filename)
+static HRESULT WriteTemporaryFixture(const BYTE *data, DWORD bytes, WCHAR *filename)
 {
     WCHAR unique[39];
     static const WCHAR extension[] = L".mp4";
@@ -474,8 +500,8 @@ static HRESULT WriteTemporaryFixture(const BYTE *data, WCHAR *filename)
     HANDLE file = CreateFileW(filename, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY, NULL);
     if (file == INVALID_HANDLE_VALUE) return LastErrorCode();
     DWORD written = 0;
-    if (!WriteFile(file, data, CENC_BYTES, &written, NULL)) hr = LastErrorCode();
-    else hr = written == CENC_BYTES ? S_OK : HRESULT_FROM_WIN32(ERROR_WRITE_FAULT);
+    if (!WriteFile(file, data, bytes, &written, NULL)) hr = LastErrorCode();
+    else hr = written == bytes ? S_OK : HRESULT_FROM_WIN32(ERROR_WRITE_FAULT);
     if (!CloseHandle(file) && SUCCEEDED(hr)) hr = LastErrorCode();
     if (FAILED(hr)) {
         if (!DeleteFileW(filename)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
@@ -484,23 +510,62 @@ static HRESULT WriteTemporaryFixture(const BYTE *data, WCHAR *filename)
     return hr;
 }
 
-void WINAPI PmpTopologyEntry(void)
+static BOOL PrepareFixture(const WCHAR *host, const TestFixture *fixture, const FixturePart *parts, size_t count)
 {
-    int answer = MessageBoxW(NULL, L"Microsoft의 Tears of Steel 시험 영상(약 30KB)을 내려받아 검사할까요?\r\n"
+    HANDLE heap = GetProcessHeap();
+    BYTE *data = HeapAlloc(heap, 0, fixture->bytes);
+    if (!data) return Record(L"DOWNLOAD_FIXTURE", E_OUTOFMEMORY);
+    BOOL ready = Record(L"DOWNLOAD_FIXTURE", DownloadFixture(host, fixture, parts, count, data)) &&
+                 Record(L"CREATE_TEMP_FIXTURE", WriteTemporaryFixture(data, fixture->bytes, path));
+    HeapFree(heap, 0, data);
+    return ready;
+}
+
+static void RunClearComparison(void)
+{
+    const TestFixture *const allowed[] = { &lady_washington_fixture };
+    BOOL temporary = PrepareFixture(L"raw.githubusercontent.com", &lady_washington_fixture,
+                                    lady_washington_parts, ARRAYSIZE(lady_washington_parts));
+    if (!temporary) {
+        HRESULT hr = PickSample(TRUE);
+        if (hr == S_FALSE || !Record(L"PICK_LOCAL_CLEAR_FIXTURE", hr)) return;
+    }
+
+    Append(L"\r\n[CLEAR_STANDARD_SESSION]\r\n");
+    RunProbe(allowed, ARRAYSIZE(allowed), FALSE);
+    if (!cancelled) {
+        Append(L"\r\n[CLEAR_PMP_SESSION]\r\n");
+        RunProbe(allowed, ARRAYSIZE(allowed), TRUE);
+    }
+    if (temporary && !DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
+}
+
+static void RunProtectedCheck(void)
+{
+    const TestFixture *const allowed[] = { &speedway_fixture, &tears_fixture };
+    int answer = MessageBoxW(NULL, L"Microsoft의 Tears of Steel 보호 시험 영상(약 30KB)을 내려받을까요?\r\n"
                                   L"이미 받은 파일을 선택하려면 ‘아니요’를 누르세요.", title,
                              MB_YESNOCANCEL | MB_ICONQUESTION);
     if (answer == IDYES) {
-        static BYTE data[CENC_BYTES];
-        if (Record(L"DOWNLOAD_MICROSOFT_CENC", DownloadFixture(data)) &&
-            Record(L"CREATE_TEMP_FIXTURE", WriteTemporaryFixture(data, path))) {
-            RunProbe();
+        if (PrepareFixture(L"test.playready.microsoft.com", &tears_fixture, tears_parts, ARRAYSIZE(tears_parts))) {
+            RunProbe(allowed, ARRAYSIZE(allowed), TRUE);
             if (!DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
         }
     } else if (answer == IDNO) {
-        HRESULT hr = PickSample();
-        if (hr == S_FALSE) ExitProcess(0);
-        if (Record(L"PICK_FIXTURE", hr)) RunProbe();
-    } else ExitProcess(0);
+        HRESULT hr = PickSample(FALSE);
+        if (hr != S_FALSE && Record(L"PICK_FIXTURE", hr)) RunProbe(allowed, ARRAYSIZE(allowed), TRUE);
+    }
+}
+
+void WINAPI PmpTopologyEntry(void)
+{
+    int answer = MessageBoxW(NULL, L"공식 비보호 영상(약 2.7MB)으로 일반 세션과 보호 세션을 비교할까요?\r\n"
+                                  L"기존 보호 영상 시험을 실행하려면 ‘아니요’를 누르세요.", title,
+                             MB_YESNOCANCEL | MB_ICONQUESTION);
+    if (answer == IDYES) RunClearComparison();
+    else if (answer == IDNO) RunProtectedCheck();
+    else ExitProcess(0);
+    if (!report_length) ExitProcess(0);
     Append(L"\r\nCtrl+C로 진단 결과를 복사할 수 있습니다.");
     MessageBoxW(NULL, report, title, MB_OK | MB_ICONINFORMATION);
     ExitProcess(0);

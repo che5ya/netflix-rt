@@ -10,7 +10,7 @@
 | RT_MEDIA_VERIFIED | PASS (사용자 기기) | 공식 H.264/AAC MP4의 영상·음성 출력. 일시정지·재개·종료 동작은 미확인. [실기기 기록](CHECKPOINT.md#다음-게이트) |
 | Windows 보호 세션 생성·종료 | PASS (사용자 기기) | `PMP_CREATE`와 `PMP_SHUTDOWN` 모두 `S_OK`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
 | Windows 8.1 PlayReady 소스 호환성 | PASS (사용자 기기) | Microsoft 공식 샘플에서 `PLAYREADY_TYPE: YES`, `SOURCE_PROTECTION: REQUIRED`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
-| 공식 테스트 라이선스 수락 | CENC 시험 대기 | 기존 SuperSpeedway 샘플에서 Media Engine 소스 오류와 PMP 토폴로지 해석 오류 `0xC00D36C4`를 확인했다. 공식 Tears of Steel H.264 CENC 샘플로 같은 보호 세션 경로를 시험한다. [시험 안내](DESKTOP_PMP_TOPOLOGY_TEST.md) |
+| 공식 테스트 라이선스 수락 | 비보호 대조 시험 대기 | SuperSpeedway와 Tears of Steel 모두 PMP 토폴로지 해석에서 `0xC00D36C4`가 발생했다. 기존에 RT에서 재생된 비보호 영상으로 일반/보호 세션을 비교한다. [시험 안내](DESKTOP_PMP_TOPOLOGY_TEST.md) |
 | RT_DRM_VERIFIED | NOT_RUN | 정상 라이선스와 실제 보호 영상·음성 출력 시험 전 |
 | NETFLIX_PLAYBACK_VERIFIED | BLOCKED | M4 미통과, 서비스 구현 없음 |
 

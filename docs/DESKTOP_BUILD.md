@@ -64,6 +64,6 @@ MFPlay의 Windows 데스크톱 API 문서와 ARM용 MinGW 헤더에서 호출 �
 
 `python3 scripts/build-desktop.py --license`는 Windows 8.1의 `IMFMediaKeys`와 `IMFMediaKeySession`으로 공식 시험 라이선스를 교환하는 ARM32 EXE를 빌드한다. 출처와 SHA-256이 고정된 단일 샘플만 허용한다. WinHTTP로 Microsoft 공식 테스트 서버에 TLS 1.2 연결을 사용하며, 서버가 보낸 라이선스 응답은 Windows에 전달한다. 보고에는 단계, HRESULT 및 HTTP 상태 숫자만 표시한다. Linux CI는 요청 형식 검사와 ARM32 바이너리 검사를 실행한다. [라이선스 시험 안내](DESKTOP_LICENSE_TEST.md)
 
-`python3 scripts/build-desktop.py --pmp-topology`는 검증된 보호 영상과 EVR을 Windows의 기본 보호 미디어 세션에 연결하는 ARM32 EXE를 빌드한다. `python3 tests/DesktopBinary/check_rejections.py --pmp-topology`로 바이너리를 검사한다. 런타임 보고는 토폴로지 준비, 세션 시작, 콘텐츠 활성화 요청 및 이벤트 상태를 분리한다. [보호 영상 세션 시험 안내](DESKTOP_PMP_TOPOLOGY_TEST.md)
+`python3 scripts/build-desktop.py --pmp-topology`는 같은 비보호 영상과 EVR 토폴로지를 일반 세션과 기본 보호 세션으로 비교하는 ARM32 EXE를 빌드한다. 같은 실행 파일에서 공식 보호 샘플도 시험할 수 있다. `python3 tests/DesktopBinary/check_rejections.py --pmp-topology`로 바이너리를 검사한다. 런타임 보고는 토폴로지 준비, 세션 시작, 콘텐츠 활성화 요청 및 이벤트 상태를 분리한다. [미디어 세션 대조 시험 안내](DESKTOP_PMP_TOPOLOGY_TEST.md)
 
 이 진단은 Windows Media Engine을 보호 콘텐츠 모드로 만들고, 메타데이터가 준비된 뒤 키 객체를 연결한다. `NeedKey` 콜백이 돌려준 초기화 데이터로 세션을 만든 다음 공식 라이선스 요청 콜백을 기다린다. MinGW에 선언이 없는 인터페이스는 Microsoft SDK의 IID·vtable 순서를 확인해 최소 ABI 선언을 사용한다. [ABI 근거 및 실기기 경과](PLAYREADY_RESEARCH.md#현재-판단)

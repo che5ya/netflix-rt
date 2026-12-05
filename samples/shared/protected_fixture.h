@@ -5,11 +5,12 @@
 typedef struct {
     const WCHAR *stage;
     DWORD bytes;
+    BOOL protected_content;
     BYTE sha256[32];
-} ProtectedFixture;
+} TestFixture;
 
-static const ProtectedFixture speedway_fixture = {
-    L"FIXTURE_SUPERSPEEDWAY", 5522519,
+static const TestFixture speedway_fixture = {
+    L"FIXTURE_SUPERSPEEDWAY", 5522519, TRUE,
     {0x7a, 0x7a, 0x9b, 0x73, 0x84, 0xcd, 0x71, 0x07, 0xcc, 0xac, 0x2d, 0xf6, 0x2c, 0x0c, 0x99, 0xbd,
      0x3d, 0xcf, 0x3a, 0xfd, 0x73, 0xba, 0xf2, 0xf8, 0xaf, 0xc5, 0xbf, 0x99, 0x61, 0x0c, 0xf6, 0x9d}
 };
@@ -19,7 +20,16 @@ typedef HRESULT (WINAPI *CreateFileStreamFn)(MF_FILE_ACCESSMODE, MF_FILE_OPENMOD
 typedef HRESULT (WINAPI *CreateResolverFn)(IMFSourceResolver **);
 typedef HRESULT (WINAPI *RequireProtectedFn)(IMFPresentationDescriptor *);
 
-static HRESULT VerifyFixtureBytes(const ProtectedFixture *fixture, const BYTE *data)
+static BOOL CheckFixtureProtection(RequireProtectedFn require_protected, IMFPresentationDescriptor *descriptor,
+                                   BOOL protected_content, const WCHAR *stage)
+{
+    HRESULT hr = require_protected(descriptor);
+    if (FAILED(hr)) return Record(stage, hr);
+    HRESULT expected = protected_content ? S_OK : S_FALSE;
+    return Record(stage, hr == expected ? S_OK : E_UNEXPECTED);
+}
+
+static HRESULT VerifyFixtureBytes(const TestFixture *fixture, const BYTE *data)
 {
     BYTE actual[sizeof(fixture->sha256)];
     DWORD actual_bytes = sizeof(actual);
@@ -30,13 +40,13 @@ static HRESULT VerifyFixtureBytes(const ProtectedFixture *fixture, const BYTE *d
     return S_OK;
 }
 
-static HRESULT VerifyFixture(IMFByteStream *stream, HANDLE heap, const ProtectedFixture *const *allowed,
-                             size_t allowed_count, const ProtectedFixture **verified)
+static HRESULT VerifyFixture(IMFByteStream *stream, HANDLE heap, const TestFixture *const *allowed,
+                             size_t allowed_count, const TestFixture **verified)
 {
     QWORD bytes = 0;
     HRESULT hr = IMFByteStream_GetLength(stream, &bytes);
     if (FAILED(hr)) return hr;
-    const ProtectedFixture *fixture = NULL;
+    const TestFixture *fixture = NULL;
     for (size_t i = 0; i < allowed_count; ++i) {
         if (bytes == allowed[i]->bytes) { fixture = allowed[i]; break; }
     }
@@ -60,8 +70,8 @@ done:
 }
 
 static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, const WCHAR *path, HANDLE heap,
-                           const ProtectedFixture *const *allowed, size_t allowed_count,
-                           IMFMediaSource **source)
+                           const TestFixture *const *allowed, size_t allowed_count,
+                           IMFMediaSource **source, const TestFixture **verified)
 {
     WCHAR root[] = {path[0], L':', L'\\', L'\0'};
     if (path[1] != L':' || path[2] != L'\\') return Record(L"LOCAL_FIXTURE", E_INVALIDARG);
@@ -83,7 +93,7 @@ static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, const WCHAR *pa
     IMFPresentationDescriptor *descriptor = NULL;
     IUnknown *object = NULL;
     MF_OBJECT_TYPE type = MF_OBJECT_INVALID;
-    const ProtectedFixture *fixture = NULL;
+    const TestFixture *fixture = NULL;
 
     if (!Record(L"FILE_STREAM", create_file(MF_ACCESSMODE_READ, MF_OPENMODE_FAIL_IF_NOT_EXIST, MF_FILEFLAGS_NONE,
                                              path, &stream))) goto done;
@@ -103,9 +113,10 @@ static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, const WCHAR *pa
     if (!Require(L"MEDIA_SOURCE", IUnknown_QueryInterface(object, &IID_IMFMediaSource, (void **)&candidate))) goto done;
     if (!Require(L"PRESENTATION_DESCRIPTOR", IMFMediaSource_CreatePresentationDescriptor(candidate, &descriptor)))
         goto done;
-    hr = require_protected(descriptor);
-    if (!Record(L"REQUIRE_PROTECTED_ENVIRONMENT", hr == S_FALSE ? E_UNEXPECTED : hr)) goto done;
+    const WCHAR *stage = fixture->protected_content ? L"REQUIRE_PROTECTED_ENVIRONMENT" : L"VERIFY_CLEAR_SOURCE";
+    if (!CheckFixtureProtection(require_protected, descriptor, fixture->protected_content, stage)) goto done;
     *source = candidate;
+    if (verified) *verified = fixture;
     candidate = NULL;
     result = TRUE;
 

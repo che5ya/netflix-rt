@@ -1,9 +1,9 @@
-# Surface RT 보호 영상 세션 진단
+# Surface RT 미디어 세션 대조 시험
 
-`NetflixRT.DesktopPmpTopology.exe`는 Windows RT 8.1의 보호 미디어 세션에 Microsoft 공식 테스트 영상 트랙을 연결합니다. Surface RT에서는 기존 SuperSpeedway 샘플이 보호 세션의 토폴로지 해석 단계에서 `0xC00D36C4`로 거절됐습니다. 이번 진단의 기본 샘플은 **Tears of Steel**의 640×288 H.264 CENC 영상 6초 분량입니다. [Microsoft PlayReady 2.0+ 테스트 콘텐츠](https://learn.microsoft.com/playready/advanced/testcontent/playready-2x-test-content)
+`NetflixRT.DesktopPmpTopology.exe`는 Windows RT 8.1에서 동일한 비보호 영상을 일반 미디어 세션과 보호 미디어 세션으로 차례로 재생합니다. 사용자 Surface RT에서 이전에 재생된 **Lady Washington**의 H.264 영상 트랙과 같은 EVR 토폴로지를 두 세션에서 사용합니다. 앞서 SuperSpeedway와 Tears of Steel은 보호 세션의 토폴로지 해석에서 `0xC00D36C4`를 받았습니다.
 
-1. 인터넷에 연결된 RT에서 ZIP을 풀고 EXE를 실행합니다. 샘플 다운로드 확인창에서 **예**를 누릅니다. EXE가 원본 초기화 조각과 영상 조각 3개를 HTTPS로 내려받고, 순서대로 결합한 30,529바이트의 SHA-256을 검증합니다. [샘플 출처 및 체크섬](https://github.com/che5ya/netflix-rt/blob/main/docs/research/cenc-fixture.json)
-2. **PMP CENC** 결과 창을 `Ctrl+C`로 복사합니다. `FIXTURE_TEARS_OF_STEEL_CENC`가 새 샘플 확인을 뜻합니다. `PMP_TOPOLOGY_READY`는 토폴로지 연결 완료이며, `PMP_SESSION_STARTED`는 보호 세션 시작 이벤트입니다. 화면에 영상이 보였다면 함께 기록합니다.
-3. `PMP_ENABLE_REQUEST`는 Windows의 콘텐츠 활성화 요청입니다. 이 진단은 자동 활성화 지원을 조회하고 그 요청을 취소합니다. 실패할 경우 `DOWNLOAD_MICROSOFT_CENC` 또는 `PMP_EVENT_STATUS`가 포함된 전체 결과를 전달합니다.
+1. 인터넷에 연결된 RT에서 ZIP을 풀고 EXE를 실행합니다. 첫 창에서 **예**를 누르면 약 2.7MB의 Microsoft 공식 비보호 샘플을 받고 SHA-256을 검증합니다. 다운로드에 실패하면 기존 `LadyWashington_MultiLang.mp4`를 선택할 수 있습니다. [비보호 샘플 원본](https://raw.githubusercontent.com/microsoftarchive/msdn-code-gallery-microsoft/21cb9b6bc0da3b234c5854ecac449cb3bd261f29/Official%20Windows%20Platform%20Sample/Windows%208.1%20Store%20app%20samples/99866-Windows%208.1%20Store%20app%20samples/HTML%20media%20playback%20sample/JavaScript/media/LadyWashington_MultiLang.mp4)
+2. **일반 미디어 세션**과 **보호 미디어 세션** 창을 차례로 관찰합니다. 세션이 시작되면 각각 최대 약 5초간 확인합니다. 어느 창에서 영상이 보였는지 기록합니다.
+3. **PMP Control** 결과 창을 `Ctrl+C`로 복사합니다. `CLEAR_STANDARD_SESSION`과 `CLEAR_PMP_SESSION`에 각 세션의 결과가 표시됩니다. `SESSION_TOPOLOGY_READY`는 연결 완료, `SESSION_STARTED`는 시작 이벤트입니다. 실패하면 `SESSION_FAILED_EVENT`와 `SESSION_EVENT_STATUS`를 확인합니다.
 
-로컬 파일은 확인창에서 **아니요**를 선택해 엽니다. 이 경로는 SHA-256이 일치하는 CENC 시험 파일과 이전 `SuperSpeedway_720_230.ismv`를 인식합니다. ZIP에는 영상 파일이 포함되어 있지 않습니다. [기존 Microsoft 샘플](https://test.playready.microsoft.com/smoothstreaming/SSWSS720H264PR/SuperSpeedway_720_230.ismv)
+첫 창에서 **아니요**를 누르면 이전 보호 영상 시험을 실행할 수 있습니다. 기본 보호 샘플은 **Tears of Steel** CENC입니다. `PMP_ENABLE_REQUEST`가 기록되면 Windows의 콘텐츠 활성화 요청을 조사하고 취소합니다. [보호 샘플 출처 및 체크섬](https://github.com/che5ya/netflix-rt/blob/main/docs/research/cenc-fixture.json)
