@@ -30,6 +30,7 @@ typedef struct {
 } NeedKeyNotifyVtbl;
 struct NeedKeyNotify { const NeedKeyNotifyVtbl *lpVtbl; };
 
-enum { MEDIA_ENGINE_ENABLE_PROTECTED_CONTENT = 1 };
+/* MF_MEDIA_ENGINE_PROTECTION_FLAGS from the Windows SDK mfmediaengine.h. */
+enum { MEDIA_ENGINE_ENABLE_PROTECTED_CONTENT = 1, MEDIA_ENGINE_USE_PMP_FOR_ALL_CONTENT = 2 };
 
 #endif

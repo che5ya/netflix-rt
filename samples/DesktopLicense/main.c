@@ -21,7 +21,7 @@ _Static_assert(sizeof(void *) == 4, "ARM32 pointers required");
 
 enum { MAX_MESSAGE = 262144, MAX_INIT_DATA = 65536,
        MAX_RESPONSE = 524288, WAIT_MS = 30000 };
-static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (CENC Stream)";
+static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (CENC PMP)";
 static const WCHAR file_source_id[] = L"netflixrt-test://local/superspeedway.ismv";
 static const WCHAR mse_source_id[] = L"netflixrt-test://local/tears-of-steel.mp4";
 static const WCHAR license_host[] = L"test.playready.microsoft.com";
@@ -49,7 +49,7 @@ typedef struct {
 } NotifyResult;
 
 typedef enum { WAIT_METADATA, WAIT_NEED_KEY, WAIT_KEY_EVENT, WAIT_MSE_OPEN, WAIT_MSE_UPDATE } WaitKind;
-typedef enum { MSE_CENC, CENC_INIT_ONLY, LEGACY_FILE } LicenseMode;
+typedef enum { MSE_CENC_PMP, MSE_CENC, CENC_INIT_ONLY, LEGACY_FILE } LicenseMode;
 
 static CRITICAL_SECTION notify_lock;
 static HANDLE notify_event;
@@ -620,7 +620,7 @@ static HWND CreatePlaybackWindow(void)
 }
 
 static BOOL OpenProtectedSource(HMODULE platform, IMFMediaEngineClassFactoryEx *factory, HWND playback_window,
-                                IMFMediaEngine **engine)
+                                DWORD protection_flags, IMFMediaEngine **engine)
 {
     BOOL result = FALSE;
     IMFAttributes *config = NULL;
@@ -637,7 +637,8 @@ static BOOL OpenProtectedSource(HMODULE platform, IMFMediaEngineClassFactoryEx *
     if (!Require(L"NEED_KEY_NOTIFY", IMFAttributes_SetUnknown(config, &MF_MEDIA_ENGINE_NEEDKEY_CALLBACK,
                                                             (IUnknown *)&need_key_notify))) goto done;
     if (!Require(L"ENABLE_PROTECTED_CONTENT", IMFAttributes_SetUINT32(config, &MF_MEDIA_ENGINE_CONTENT_PROTECTION_FLAGS,
-                                                                    MEDIA_ENGINE_ENABLE_PROTECTED_CONTENT))) goto done;
+                                                                    protection_flags))) goto done;
+    Record(L"MEDIA_ENGINE_PROTECTION_FLAGS", (HRESULT)protection_flags);
     if (!Require(L"SET_PROTECTION_MANAGER", IMFAttributes_SetUnknown(config, &MF_MEDIA_ENGINE_CONTENT_PROTECTION_MANAGER,
                                                                     (IUnknown *)&protection_manager))) goto done;
     if (!Require(L"SET_PLAYBACK_WINDOW", IMFAttributes_SetUINT64(config, &MF_MEDIA_ENGINE_PLAYBACK_HWND,
@@ -710,7 +711,7 @@ static void RunTest(LicenseMode mode, const BYTE *data)
     playback_window = CreatePlaybackWindow();
     if (!Record(L"DIAGNOSTIC_WINDOW", playback_window ? S_OK : LastErrorCode())) goto cleanup;
     if (mode != CENC_INIT_ONLY) {
-        if (mode == MSE_CENC) {
+        if (mode == MSE_CENC || mode == MSE_CENC_PMP) {
             if (!CreateMseSource(platform, factory, &mse)) goto cleanup;
             engine_source = (IUnknown *)mse;
             source_id = mse_source_id;
@@ -718,7 +719,9 @@ static void RunTest(LicenseMode mode, const BYTE *data)
             engine_source = (IUnknown *)resolved_source;
             source_id = file_source_id;
         }
-        if (!OpenProtectedSource(platform, factory, playback_window, &engine)) goto cleanup;
+        DWORD protection_flags = MEDIA_ENGINE_ENABLE_PROTECTED_CONTENT;
+        if (mode == MSE_CENC_PMP) protection_flags |= MEDIA_ENGINE_USE_PMP_FOR_ALL_CONTENT;
+        if (!OpenProtectedSource(platform, factory, playback_window, protection_flags, &engine)) goto cleanup;
         if (mse) {
             if (!WaitForCdm(L"MSE_WAIT_SOURCE_OPEN", WAIT_MSE_OPEN, &need_key)) goto cleanup;
             if (!AppendCencFragments(mse, data, &need_key)) goto cleanup;
@@ -811,6 +814,13 @@ static HRESULT PickSample(void)
     return hr;
 }
 
+static void RunStreamTest(LicenseMode mode)
+{
+    static BYTE data[CENC_BYTES];
+    HRESULT hr = DownloadFixture(license_host, &tears_fixture, tears_parts, ARRAYSIZE(tears_parts), data);
+    if (Record(L"DOWNLOAD_VERIFIED_CENC_STREAM", hr)) RunTest(mode, data);
+}
+
 static void RunPreviousTest(void)
 {
     int answer = MessageBoxW(NULL, L"Tears of Steel 초기화 데이터를 내려받아 Microsoft 서버에 테스트 라이선스를 요청할까요?\r\n"
@@ -842,16 +852,18 @@ static void RunPreviousTest(void)
 void WINAPI LicenseEntry(void)
 {
     heap = GetProcessHeap();
-    int answer = MessageBoxW(NULL, L"공식 Tears of Steel 영상 조각을 내려받아 Windows 스트리밍 버퍼로 시험할까요?\r\n"
+    int answer = MessageBoxW(NULL, L"처음부터 보호 미디어 경로를 사용해 공식 Tears of Steel 영상 조각을 시험할까요?\r\n"
                                   L"키 요청이 발생하면 Microsoft 테스트 서버에 라이선스를 요청합니다.\r\n"
                                   L"이전 라이선스 시험을 실행하려면 ‘아니요’를 누르세요.",
                              title, MB_YESNOCANCEL | MB_ICONQUESTION);
-    if (answer == IDYES) {
-        static BYTE data[CENC_BYTES];
-        HRESULT hr = DownloadFixture(license_host, &tears_fixture, tears_parts, ARRAYSIZE(tears_parts), data);
-        if (Record(L"DOWNLOAD_VERIFIED_CENC_STREAM", hr)) RunTest(MSE_CENC, data);
-    } else if (answer == IDNO) RunPreviousTest();
-    else ExitProcess(0);
+    if (answer == IDYES) RunStreamTest(MSE_CENC_PMP);
+    else if (answer == IDNO) {
+        int previous = MessageBoxW(NULL, L"이전 CENC 스트리밍 설정으로 시험할까요?\r\n"
+                                          L"이전 파일 또는 초기화 데이터 시험을 선택하려면 ‘아니요’를 누르세요.",
+                                     title, MB_YESNOCANCEL | MB_ICONQUESTION);
+        if (previous == IDYES) RunStreamTest(MSE_CENC);
+        else if (previous == IDNO) RunPreviousTest();
+    }
     if (!report_length) ExitProcess(0);
     Append(L"\r\nCtrl+C로 진단 결과를 복사할 수 있습니다.");
     MessageBoxW(NULL, report, title, MB_OK | MB_ICONINFORMATION);
