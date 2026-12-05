@@ -78,6 +78,8 @@ PMP Control CI는 소스 `582d0a39eb8702d322c535e4958fd90bd3e41698`에서 ARM32 
 
 PMP Remote Source CI는 소스 `647c28969e180018bf05e152f7b56cc51a7702a1`에서 ARM32 빌드, 대상 검사 6개와 ZIP 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `c37dcfb9f9ac59452cc491b1f1a559a9470e38e4469639c86a0b81ff3ca71810`로 일치했다. `bash scripts/test-host.sh`는 14개 통과했다. 이 빌드에서 PMP 리졸버 생성과 원격 소스 해석 성공, 후속 토폴로지 오류를 확인했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47548956271)
 
+PMP Remote Outputs CI는 소스 `15019be5d98d4da2f63e284787c112a8612a3df2`에서 ARM32 빌드, 대상 검사 6개와 ZIP 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `aa5715f508ebb4b6974bf1d9cca648a0d5ab10b94df4b3777ca94e044178adcb`로 일치했다. `bash scripts/test-host.sh`는 14개 통과했다. 보호 AAC 조각과 해시는 Cloud에서 검증했고, 두 출력 경로의 결과는 실기기 시험 대기 중이다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47549933372) · [PMP Remote Outputs 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47549933372/artifacts/15945555922)
+
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
 
 2026-12-05 사용자가 저장소를 `che5ya/netflix-rt`로 rename하고 Public으로 변경했다. API에서 동일 repository ID와 `private=false`, 기본 branch `main`, 쓰기 권한을 확인했다. origin은 `https://github.com/che5ya/netflix-rt.git`로 갱신했고 checkout 경로는 `/workspace/NetflixRT`다. 현재 문서·다운로드 링크도 새 주소로 갱신했다. 과거 보고의 이전 이름/private 표시는 당시 기록이다.
