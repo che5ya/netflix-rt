@@ -87,6 +87,8 @@ CENC Init Data CI는 소스 `a13a82f84d9b6ab2557110798e2f68a3c42ed5bd`에서 ARM
 
 CENC Stream CI는 소스 `0666e821f87fa4f6a8e31bcd0517caa03fbf0e35`에서 ARM32 빌드, 메시지 형식 검사, 대상 검사 6개 및 ZIP 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `1ab636bd534273e2224ffd9c33642d1b5031f2627920b4c40ebf3bc4b385b63c`로 일치했다. 호스트 테스트 14개가 통과했다. 실기기에서 스트리밍 버퍼 생성 후 첫 조각 처리 중 보호 경로 검증 오류를 확인했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47551714531) · [CENC Stream 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47551714531/artifacts/15945523913)
 
+CENC PMP CI는 소스 `f4b436add8b43249b77d6d6f38f8dc80b735da3e`에서 ARM32 빌드, 메시지 형식 검사, 대상 검사 6개 및 ZIP 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `4cb2b9ad4167c5a55d6b6d90a3a4044fb225157381d2b9d17f937c4caa184eae`로 일치했다. `bash scripts/test-host.sh`의 14개 테스트가 통과했다. 조합 플래그 `0x00000003`과 첫 조각 처리 결과는 실기기 시험 대기 중이다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47552823257) · [CENC PMP 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47552823257/artifacts/15946656888)
+
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
 
 2026-12-05 사용자가 저장소를 `che5ya/netflix-rt`로 rename하고 Public으로 변경했다. API에서 동일 repository ID와 `private=false`, 기본 branch `main`, 쓰기 권한을 확인했다. origin은 `https://github.com/che5ya/netflix-rt.git`로 갱신했고 checkout 경로는 `/workspace/NetflixRT`다. 현재 문서·다운로드 링크도 새 주소로 갱신했다. 과거 보고의 이전 이름/private 표시는 당시 기록이다.
