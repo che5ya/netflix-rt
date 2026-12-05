@@ -37,7 +37,7 @@ python3 tests/DesktopBinary/check_rejections.py --media
 
 GitHub에서 **Build Windows RT 8.1 ARM32 desktop probe**를 수동 실행하면 창 진단과 재생 진단을 빌드하고 각각 아티팩트로 올린다. 재생 진단 아티팩트 보관 기간은 14일이다.
 
-`--pmp`는 보호 미디어 세션 생성·종료를 확인하는 `NetflixRT.DesktopPmp.exe`를 빌드한다. 이 진단도 같은 GitHub 작업에서 14일 보관한다. [보호 미디어 세션 시험](docs/DESKTOP_PMP_TEST.md)
+`--pmp`는 보호 미디어 세션 생성·종료를 확인하는 `NetflixRT.DesktopPmp.exe`를 빌드한다. 이 진단도 같은 GitHub 작업에서 14일 보관한다. [보호 미디어 세션 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47519602892/artifacts/15931709777) · [시험 안내](docs/DESKTOP_PMP_TEST.md)
 
 ## 자료
 
