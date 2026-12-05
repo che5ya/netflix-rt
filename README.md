@@ -19,7 +19,7 @@ Windows RT 8.1 / ARM32의 Surface RT에서 네이티브 미디어 앱의 가능�
 | DRM / Netflix | 정상적인 ARM 데스크톱 보호 경로 확인 대기 |
 | 기존 APPX 경로 | 보관됨. 패키지 생성 로그는 있었으나 후처리 지연으로 취소했으며 현재 목표에서 제외 |
 
-다음 기기 시험은 `NetflixRT.DesktopMedia.exe`에서 공식 비보호 MP4를 열고 영상과 음성을 확인하는 단계다. [Surface RT 재생 시험 안내](docs/DESKTOP_MEDIA_TEST.md)
+다음 기기 시험은 `NetflixRT.DesktopMedia.exe`에서 공식 비보호 MP4를 열고 영상과 음성을 확인하는 단계다. [ARM32 재생 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47497635819/artifacts/15922403983) · [Surface RT 재생 시험 안내](docs/DESKTOP_MEDIA_TEST.md)
 
 첫 데스크톱 창 진단 빌드의 기록은 별도로 확인할 수 있다. [창 진단 CI](https://github.com/che5ya/netflix-rt/actions/runs/47459224008)
 
