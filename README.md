@@ -18,7 +18,7 @@ Windows RT 8.1 / ARM32의 Surface RT에서 네이티브 미디어 앱의 가능�
 | 비보호 영상 | PASS — 사용자 Surface RT에서 공식 H.264/AAC MP4의 영상과 음성 출력 확인 |
 | Windows 보호 미디어 세션 | PASS — 사용자 Surface RT에서 보호 세션 생성·종료 성공 |
 | PlayReady 소스 호환성 | PASS — 사용자 Surface RT에서 H.264/AAC 지원 조회와 보호 파일 인식 확인 |
-| PlayReady 라이선스 및 보호 재생 | 실기기에서 보호 소스 설정 성공, 메타데이터 콜백 중 COM 대기 오류. Win32 메시지 대기를 적용한 재시험 빌드 제공 |
+| PlayReady 라이선스 및 보호 재생 | 실기기에서 Media Engine의 스트림 형식 오류 확인. Media Foundation에서 해석한 보호 소스를 엔진에 전달하는 재시험 빌드 제공 |
 | 기존 APPX 경로 | 보관됨. 패키지 생성 로그는 있었으나 후처리 지연으로 취소했으며 현재 목표에서 제외 |
 
 비보호 재생 시험에 사용한 빌드와 절차를 다시 확인할 수 있다. [ARM32 재생 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47497635819/artifacts/15922403983) · [Surface RT 재생 시험 안내](docs/DESKTOP_MEDIA_TEST.md)
@@ -43,7 +43,7 @@ GitHub에서 **Build Windows RT 8.1 ARM32 desktop probe**를 수동 실행하면
 
 `--playready`는 Windows 8.1의 PlayReady 지원 조회와 공식 보호 파일 인식을 시험하는 `NetflixRT.DesktopPlayReady.exe`를 빌드한다. [PlayReady 호환성 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47526895138/artifacts/15936035417) · [시험 안내](docs/DESKTOP_PLAYREADY_TEST.md)
 
-`--license`는 Microsoft 공식 샘플의 라이선스 응답을 Windows가 수락하는지 확인하는 `NetflixRT.DesktopLicense.exe`를 빌드한다. [최신 테스트 라이선스 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47538700419/artifacts/15940745827) · [시험 안내](docs/DESKTOP_LICENSE_TEST.md)
+`--license`는 Microsoft 공식 샘플의 라이선스 응답을 Windows가 수락하는지 확인하는 `NetflixRT.DesktopLicense.exe`를 빌드한다. [최신 테스트 라이선스 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47540957481/artifacts/15941323198) · [시험 안내](docs/DESKTOP_LICENSE_TEST.md)
 
 ## 자료
 
