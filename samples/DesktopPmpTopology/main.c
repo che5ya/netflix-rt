@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <commdlg.h>
 #include <wincrypt.h>
+#include <winhttp.h>
 #include <mfapi.h>
 #include <mferror.h>
 #include <mfidl.h>
@@ -45,7 +46,7 @@ typedef struct {
 } ContentEnablerVtbl;
 struct ContentEnabler { const ContentEnablerVtbl *lpVtbl; };
 
-static const WCHAR title[] = L"NetflixRT · PlayReady 보호 세션 (PMP Topology)";
+static const WCHAR title[] = L"NetflixRT · PlayReady 보호 세션 (PMP CENC)";
 static WCHAR path[MAX_PATH], report[1600];
 static unsigned report_length;
 static OPENFILENAMEW picker;
@@ -91,6 +92,7 @@ static HRESULT LastErrorCode(void)
 }
 
 #include "../shared/protected_fixture.h"
+#include "cenc_download.h"
 
 static ULONG STDMETHODCALLTYPE ManagerAddRef(ProtectionManager *self)
 {
@@ -390,7 +392,8 @@ static void RunProbe(void)
     }
     if (!Record(L"MF_STARTUP", startup(MF_VERSION, MFSTARTUP_FULL))) goto done;
     mf_started = TRUE;
-    if (!ResolveFixture(platform, foundation, path, GetProcessHeap(), &source)) goto done;
+    static const ProtectedFixture *const allowed[] = { &speedway_fixture, &tears_fixture };
+    if (!ResolveFixture(platform, foundation, path, GetProcessHeap(), allowed, ARRAYSIZE(allowed), &source)) goto done;
     window = CreateVideoWindow();
     if (!Record(L"VIDEO_WINDOW", window ? S_OK : LastErrorCode())) goto done;
     if (!BuildVideoTopology(foundation, window, source, &topology)) goto done;
@@ -437,8 +440,8 @@ static HRESULT PickSample(void)
     HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     if (FAILED(hr)) return hr;
     picker.lStructSize = sizeof(picker);
-    picker.lpstrTitle = L"Microsoft SuperSpeedway_720_230.ismv 선택";
-    picker.lpstrFilter = L"공식 보호 시험 파일 (*.ismv)\0*.ismv\0";
+    picker.lpstrTitle = L"Microsoft 공식 보호 시험 파일 선택";
+    picker.lpstrFilter = L"공식 보호 시험 파일 (*.mp4, *.ismv)\0*.mp4;*.ismv\0";
     picker.lpstrFile = path;
     picker.nMaxFile = ARRAYSIZE(path);
     picker.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
@@ -450,11 +453,54 @@ static HRESULT PickSample(void)
     return hr;
 }
 
+static HRESULT WriteTemporaryFixture(const BYTE *data, WCHAR *filename)
+{
+    WCHAR unique[39];
+    static const WCHAR extension[] = L".mp4";
+    DWORD length = GetTempPathW(MAX_PATH, filename);
+    if (!length) return LastErrorCode();
+    if (length > MAX_PATH - (ARRAYSIZE(unique) - 1) - ARRAYSIZE(extension))
+        return HRESULT_FROM_WIN32(ERROR_BUFFER_OVERFLOW);
+    WCHAR root[] = {filename[0], L':', L'\\', L'\0'};
+    if (filename[1] != L':' || filename[2] != L'\\' || GetDriveTypeW(root) != DRIVE_FIXED) return E_INVALIDARG;
+
+    GUID id;
+    HRESULT hr = CoCreateGuid(&id);
+    if (FAILED(hr)) return hr;
+    if (StringFromGUID2(&id, unique, ARRAYSIZE(unique)) != ARRAYSIZE(unique)) return E_FAIL;
+    for (size_t i = 0; i + 1 < ARRAYSIZE(unique); ++i) filename[length++] = unique[i];
+    for (size_t i = 0; i < ARRAYSIZE(extension); ++i) filename[length++] = extension[i];
+
+    HANDLE file = CreateFileW(filename, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY, NULL);
+    if (file == INVALID_HANDLE_VALUE) return LastErrorCode();
+    DWORD written = 0;
+    if (!WriteFile(file, data, CENC_BYTES, &written, NULL)) hr = LastErrorCode();
+    else hr = written == CENC_BYTES ? S_OK : HRESULT_FROM_WIN32(ERROR_WRITE_FAULT);
+    if (!CloseHandle(file) && SUCCEEDED(hr)) hr = LastErrorCode();
+    if (FAILED(hr)) {
+        if (!DeleteFileW(filename)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
+        filename[0] = L'\0';
+    }
+    return hr;
+}
+
 void WINAPI PmpTopologyEntry(void)
 {
-    HRESULT hr = PickSample();
-    if (hr == S_FALSE) ExitProcess(0);
-    if (Record(L"PICK_FIXTURE", hr)) RunProbe();
+    int answer = MessageBoxW(NULL, L"Microsoft의 Tears of Steel 시험 영상(약 30KB)을 내려받아 검사할까요?\r\n"
+                                  L"이미 받은 파일을 선택하려면 ‘아니요’를 누르세요.", title,
+                             MB_YESNOCANCEL | MB_ICONQUESTION);
+    if (answer == IDYES) {
+        static BYTE data[CENC_BYTES];
+        if (Record(L"DOWNLOAD_MICROSOFT_CENC", DownloadFixture(data)) &&
+            Record(L"CREATE_TEMP_FIXTURE", WriteTemporaryFixture(data, path))) {
+            RunProbe();
+            if (!DeleteFileW(path)) Record(L"DELETE_TEMP_FIXTURE", LastErrorCode());
+        }
+    } else if (answer == IDNO) {
+        HRESULT hr = PickSample();
+        if (hr == S_FALSE) ExitProcess(0);
+        if (Record(L"PICK_FIXTURE", hr)) RunProbe();
+    } else ExitProcess(0);
     Append(L"\r\nCtrl+C로 진단 결과를 복사할 수 있습니다.");
     MessageBoxW(NULL, report, title, MB_OK | MB_ICONINFORMATION);
     ExitProcess(0);

@@ -666,7 +666,8 @@ static void RunTest(void)
     mf_started = TRUE;
     foundation = LoadLibraryExW(L"mf.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!foundation) { Record(L"LOAD_MF", LastErrorCode()); goto cleanup; }
-    if (!ResolveFixture(platform, foundation, path, heap, &resolved_source)) goto cleanup;
+    static const ProtectedFixture *const allowed[] = { &speedway_fixture };
+    if (!ResolveFixture(platform, foundation, path, heap, allowed, ARRAYSIZE(allowed), &resolved_source)) goto cleanup;
     hr = CoCreateInstance(&CLSID_MFMediaEngineClassFactory, NULL, CLSCTX_INPROC_SERVER,
                           &IID_IMFMediaEngineClassFactoryEx, (void **)&factory);
     if (!Record(L"MEDIA_ENGINE_FACTORY_EX", hr)) goto cleanup;

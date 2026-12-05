@@ -50,7 +50,7 @@ def main():
     library_names = {"Probe": ("kernel32", "user32", "gdi32"),
                      "Media": ("kernel32", "user32", "gdi32", "ole32", "comdlg32", "uuid"),
                      "Pmp": ("kernel32", "user32", "ole32"),
-                     "PmpTopology": ("kernel32", "user32", "ole32", "comdlg32", "mfuuid", "uuid", "crypt32"),
+                     "PmpTopology": ("kernel32", "user32", "ole32", "comdlg32", "mfuuid", "uuid", "crypt32", "winhttp"),
                      "PlayReady": ("kernel32", "user32", "ole32", "oleaut32", "comdlg32", "mfuuid"),
                      "License": ("kernel32", "user32", "ole32", "oleaut32", "comdlg32", "mfuuid", "uuid",
                                  "shell32", "crypt32", "winhttp")}[suffix]

@@ -62,7 +62,7 @@ Microsoft 문서의 OS 내장 클라이언트 사용료 설명은 SDK binary 재
 | 공식 archive의 `HTML media playback sample/JavaScript/media/LadyWashington_MultiLang.mp4` | MP4, H.264 160×96 / AAC 4 tracks, 31.4314초 | 호스트 ffprobe 검사 완료, 사용자 RT에서 영상·음성 출력 PASS |
 | SuperSpeedway clear `.ism/Manifest` | H.264 720p, AAC, Smooth Streaming | Smooth SDK 확보 후 비보호 adaptive 비교 |
 | SuperSpeedway protected `.ism/Manifest` | H.264 720p/AAC, AES-128 CTR, WRMHEADER 4.0 | T-002 후보, Smooth + PlayReady ARM 경로 필요 |
-| Tears of Steel `.mpd` | CENC CTR, DASH | M3c 별도; 먼저 사용하지 않음 |
+| Tears of Steel `.mpd` | CENC CTR, DASH, WRMHEADER 4.0 | 640×288 영상의 초기화와 첫 조각 3개를 로컬 보호 영상 진단에 사용 |
 
 비보호 MP4의 고정 원본 URL과 SHA-256은 [clear-fixture.json](research/clear-fixture.json)에 있다. 실제 크기는 2,736,495 bytes다. 기본 출력 시험용이며 480p/720p 성능 목표를 입증하지 못한다. 파일은 저장소/소스 묶음에 포함하지 않았다.
 
@@ -100,3 +100,5 @@ Surface RT에서 `CoWaitForMultipleHandles`에 `COWAIT_DISPATCH_WINDOW_MESSAGES`
 네 번째 시험에서 엔진은 메모리 바이트 스트림을 설정한 뒤 `MF_E_UNSUPPORTED_BYTESTREAM_TYPE`을 비동기로 반환했다. 다섯 번째 진단은 기기에서 검증한 `MFCreateFile` → `IMFSourceResolver::CreateObjectFromByteStream` 경로로 소스를 만든다. 해시 검증·소스 해석에 동일한 읽기 전용 스트림을 사용한다. `IMFMediaEngineExtension`은 앱 내부 식별자로 요청을 받아 보호 환경이 필요한 소스를 비동기로 전달한다. 새 경로의 메타데이터와 키 연결은 기기에서 확인한다. [소스 리졸버](https://learn.microsoft.com/windows/win32/api/mfidl/nf-mfidl-imfsourceresolver-createobjectfrombytestream) · [Media Engine 소스 확장](https://learn.microsoft.com/windows/win32/api/mfmediaengine/nf-mfmediaengine-imfmediaengineextension-begincreateobject)
 
 다섯 번째 시험에서 `RESOLVED_SOURCE_HANDOFF`가 성공했지만 뒤이어 같은 소스 형식 오류를 받았다. 새 진단은 기본 보호 프로세스로 `MFCreatePMPMediaSession(0, …)`을 열고 검증된 영상 소스와 EVR 출력 노드를 연결한다. 세션의 `BeginEnableContent` 요청을 수신하면 응용 프로그램 스레드에서 `IMFContentEnabler`를 조회하고 취소 상태로 완료한다. DRM 라이선스 및 영상 출력의 실기기 결과는 아직 대기 중이다. [보호 미디어 파일 재생](https://learn.microsoft.com/windows/win32/medfound/how-to-play-protected-media-files) · [재생 토폴로지 구성](https://learn.microsoft.com/windows/win32/medfound/creating-playback-topologies)
+
+직접 PMP 토폴로지로 시험한 SuperSpeedway도 `MESessionTopologySet`에서 `MF_E_UNSUPPORTED_BYTESTREAM_TYPE`을 반환했다. 다음 진단은 Microsoft 테스트 서버의 Tears of Steel 970,010bps 표현을 사용한다. 호스트에서 초기화 조각의 PlayReady `pssh`와 WRMHEADER 4.0, 각 조각의 CENC 암호화 메타데이터와 상대 오프셋을 확인했다. 원본 조각을 수정하지 않고 초기화 조각과 첫 영상 조각 세 개를 연결한 파일은 30,529바이트이며 `ffprobe`가 H.264 640×288과 6.0초를 보고했다. RT에서 다운로드와 보호 토폴로지 해석을 확인한다. [샘플 출처 및 체크섬](research/cenc-fixture.json)

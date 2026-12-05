@@ -2,10 +2,16 @@
 #define NETFLIXRT_PROTECTED_FIXTURE_H
 
 /* The caller provides Record, Require and LastErrorCode for its diagnostic report. */
-enum { FIXTURE_BYTES = 5522519 };
-static const BYTE fixture_sha256[] = {
-    0x7a, 0x7a, 0x9b, 0x73, 0x84, 0xcd, 0x71, 0x07, 0xcc, 0xac, 0x2d, 0xf6, 0x2c, 0x0c, 0x99, 0xbd,
-    0x3d, 0xcf, 0x3a, 0xfd, 0x73, 0xba, 0xf2, 0xf8, 0xaf, 0xc5, 0xbf, 0x99, 0x61, 0x0c, 0xf6, 0x9d
+typedef struct {
+    const WCHAR *stage;
+    DWORD bytes;
+    BYTE sha256[32];
+} ProtectedFixture;
+
+static const ProtectedFixture speedway_fixture = {
+    L"FIXTURE_SUPERSPEEDWAY", 5522519,
+    {0x7a, 0x7a, 0x9b, 0x73, 0x84, 0xcd, 0x71, 0x07, 0xcc, 0xac, 0x2d, 0xf6, 0x2c, 0x0c, 0x99, 0xbd,
+     0x3d, 0xcf, 0x3a, 0xfd, 0x73, 0xba, 0xf2, 0xf8, 0xaf, 0xc5, 0xbf, 0x99, 0x61, 0x0c, 0xf6, 0x9d}
 };
 
 typedef HRESULT (WINAPI *CreateFileStreamFn)(MF_FILE_ACCESSMODE, MF_FILE_OPENMODE, MF_FILE_FLAGS, LPCWSTR,
@@ -13,31 +19,40 @@ typedef HRESULT (WINAPI *CreateFileStreamFn)(MF_FILE_ACCESSMODE, MF_FILE_OPENMOD
 typedef HRESULT (WINAPI *CreateResolverFn)(IMFSourceResolver **);
 typedef HRESULT (WINAPI *RequireProtectedFn)(IMFPresentationDescriptor *);
 
-static HRESULT VerifyFixture(IMFByteStream *stream, HANDLE heap)
+static HRESULT VerifyFixtureBytes(const ProtectedFixture *fixture, const BYTE *data)
+{
+    BYTE actual[sizeof(fixture->sha256)];
+    DWORD actual_bytes = sizeof(actual);
+    if (!CryptHashCertificate2(L"SHA256", 0, NULL, data, fixture->bytes, actual, &actual_bytes))
+        return LastErrorCode();
+    if (actual_bytes != sizeof(actual)) return E_INVALIDARG;
+    for (DWORD i = 0; i < actual_bytes; ++i) if (actual[i] != fixture->sha256[i]) return E_INVALIDARG;
+    return S_OK;
+}
+
+static HRESULT VerifyFixture(IMFByteStream *stream, HANDLE heap, const ProtectedFixture *const *allowed,
+                             size_t allowed_count, const ProtectedFixture **verified)
 {
     QWORD bytes = 0;
     HRESULT hr = IMFByteStream_GetLength(stream, &bytes);
     if (FAILED(hr)) return hr;
-    if (bytes != FIXTURE_BYTES) return E_INVALIDARG;
-    BYTE *data = HeapAlloc(heap, 0, FIXTURE_BYTES);
+    const ProtectedFixture *fixture = NULL;
+    for (size_t i = 0; i < allowed_count; ++i) {
+        if (bytes == allowed[i]->bytes) { fixture = allowed[i]; break; }
+    }
+    if (!fixture) return E_INVALIDARG;
+    BYTE *data = HeapAlloc(heap, 0, fixture->bytes);
     if (!data) return E_OUTOFMEMORY;
-    for (ULONG offset = 0; offset < FIXTURE_BYTES;) {
-        ULONG remaining = FIXTURE_BYTES - offset, read = 0;
+    for (ULONG offset = 0; offset < fixture->bytes;) {
+        ULONG remaining = fixture->bytes - offset, read = 0;
         hr = IMFByteStream_Read(stream, data + offset, remaining, &read);
         if (FAILED(hr)) goto done;
         if (!read || read > remaining) { hr = E_INVALIDARG; goto done; }
         offset += read;
     }
-    BYTE actual[sizeof(fixture_sha256)];
-    DWORD actual_bytes = sizeof(actual);
-    if (!CryptHashCertificate2(L"SHA256", 0, NULL, data, FIXTURE_BYTES, actual, &actual_bytes)) {
-        hr = LastErrorCode();
-        goto done;
-    }
-    hr = E_INVALIDARG;
-    if (actual_bytes != sizeof(fixture_sha256)) goto done;
-    for (unsigned i = 0; i < sizeof(fixture_sha256); ++i) if (actual[i] != fixture_sha256[i]) goto done;
-    hr = IMFByteStream_SetCurrentPosition(stream, 0);
+    hr = VerifyFixtureBytes(fixture, data);
+    if (SUCCEEDED(hr)) hr = IMFByteStream_SetCurrentPosition(stream, 0);
+    if (SUCCEEDED(hr)) *verified = fixture;
 
 done:
     HeapFree(heap, 0, data);
@@ -45,6 +60,7 @@ done:
 }
 
 static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, const WCHAR *path, HANDLE heap,
+                           const ProtectedFixture *const *allowed, size_t allowed_count,
                            IMFMediaSource **source)
 {
     WCHAR root[] = {path[0], L':', L'\\', L'\0'};
@@ -67,10 +83,13 @@ static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, const WCHAR *pa
     IMFPresentationDescriptor *descriptor = NULL;
     IUnknown *object = NULL;
     MF_OBJECT_TYPE type = MF_OBJECT_INVALID;
+    const ProtectedFixture *fixture = NULL;
 
     if (!Record(L"FILE_STREAM", create_file(MF_ACCESSMODE_READ, MF_OPENMODE_FAIL_IF_NOT_EXIST, MF_FILEFLAGS_NONE,
                                              path, &stream))) goto done;
-    if (!Record(L"VERIFY_MICROSOFT_FIXTURE", VerifyFixture(stream, heap))) goto done;
+    if (!Record(L"VERIFY_MICROSOFT_FIXTURE", VerifyFixture(stream, heap, allowed, allowed_count, &fixture)))
+        goto done;
+    Record(fixture->stage, S_OK);
     if (!Require(L"STREAM_ATTRIBUTES", IMFByteStream_QueryInterface(stream, &IID_IMFAttributes,
                                                                  (void **)&attributes))) goto done;
     if (!Require(L"STREAM_MIME", IMFAttributes_SetString(attributes, &MF_BYTESTREAM_CONTENT_TYPE,
