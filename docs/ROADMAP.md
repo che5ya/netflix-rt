@@ -11,6 +11,6 @@
 | D4 / 기존 M4 서비스 Go/No-Go | BLOCKED | Netflix의 허용된 접근, 호환 라이선스, 실제 보호 출력 |
 | 이후 UI/트랙/성능 | D4 이후 | 실기기 근거를 갖춘 경량 구현 |
 
-D3의 다음 확인은 Surface RT에서 Windows의 미디어 추적 공급자를 조회하는 것이다. 관련 공급자가 확인되면 기존 진단의 보호 경로 오류를 한 번 재현해 실패 지점을 좁힌다. [RT에서 실행할 조회 명령](DESKTOP_LICENSE_TEST.md#다음-진단--windows-추적-공급자-확인)
+D3의 추적 준비로 사용자 Surface RT에서 `Platform`과 `PlayAPI` 공급자를 확인했다. 다음 확인은 기존 CENC PMP 진단을 한 번 실행하면서 두 공급자의 이벤트 ID와 수준을 확인하는 것이다. [실기기 오류 추적 절차](DESKTOP_LICENSE_TEST.md#실기기-오류-추적)
 
 원본/포크·Store SDK 연구는 보존하지만 desktop DRM 가능성의 증거로 삼지 않는다. 별도 다중 서비스 프레임워크를 만들지 않는다. 실제 지원 플랫폼은 실기기 성공 이후에만 선언한다.

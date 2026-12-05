@@ -16,4 +16,45 @@ Windows는 `%LOCALAPPDATA%\NetflixRT-PlayReady-Test`를 시험 저장소로 사�
 logman query providers | findstr /i /l /c:"MediaFoundation" /c:"Media Foundation" /c:"MediaProtection" /c:"Media Protection" /c:"PlayReady"
 ```
 
-일치하는 줄이 있으면 공급자 이름과 GUID를 기록합니다. 빈 출력이나 명령 오류도 결과로 기록합니다. 이 기기에서 조회와 추적은 아직 확인되지 않았습니다. 관련 공급자가 확인되면 기존 CENC PMP 진단을 한 번 실행하는 동안 해당 공급자의 오류를 확인합니다. 진행 기록에는 공급자 이름, 이벤트 ID 및 오류 코드만 남깁니다. 원본 ETL과 이벤트 본문은 기기에 보관합니다. [Microsoft ETW 개요](https://learn.microsoft.com/windows/win32/etw/about-event-tracing)
+사용자 Surface RT의 `6.3.9600` 명령 프롬프트에서 `Microsoft-Windows-MediaFoundation-Platform`과 `Microsoft-Windows-MediaFoundation-PlayAPI`를 확인했습니다. 두 공급자가 등록되어 있음을 확인한 단계이며 추적 결과는 아래 시험에서 확인합니다. [Microsoft ETW 개요](https://learn.microsoft.com/windows/win32/etw/about-event-tracing)
+
+## 실기기 오류 추적
+
+1. Surface RT에서 **Windows PowerShell을 관리자 권한으로 실행**하고 아래 블록을 통째로 붙여 넣습니다. 두 공급자만 대상으로 최대 16MB의 임시 순환 로그를 시작합니다. [Microsoft 추적 세션 권한](https://learn.microsoft.com/windows/win32/etw/controlling-event-tracing-sessions) · [Microsoft 추적 시작 옵션](https://learn.microsoft.com/windows-server/administration/windows-commands/logman-create-trace)
+2. `Run DesktopLicense from Explorer`가 표시되면 평소처럼 탐색기에서 기존 `NetflixRT.DesktopLicense.exe`를 열고 **예**를 누릅니다. 결과 창이 뜨면 PowerShell 창에서 Enter를 눌러 추적을 끝냅니다.
+3. `Count`와 `Name` 표만 공유합니다. `Name`에는 공급자, 이벤트 ID, 수준이 차례로 표시됩니다. `NO_MEDIA_EVENTS`나 명령 오류가 나오면 그 결과를 공유합니다. 원본 ETL은 기기의 임시 폴더에 보관합니다. [Microsoft ETL 읽기 안내](https://learn.microsoft.com/powershell/module/microsoft.powershell.diagnostics/get-winevent?view=powershell-5.1)
+
+```powershell
+& {
+    $providers = @{
+        ([guid]'bc97b970-d001-482f-8745-b8d7d5759f99') = 'Platform'
+        ([guid]'b65471e1-019d-436f-bc38-e15fa8e87f53') = 'PlayAPI'
+    }
+    $session = "NetflixRTMedia-$PID"
+    $folder = Join-Path $env:TEMP ("NetflixRT-Media-" + [guid]::NewGuid().ToString('N'))
+    $null = New-Item -ItemType Directory -Path $folder -ErrorAction Stop
+    $providerFile = Join-Path $folder 'providers.txt'
+    $traceFile = Join-Path $folder 'media.etl'
+    $providers.Keys | ForEach-Object { '{0} 0xFFFFFFFF 5' -f $_.ToString('B') } |
+        Set-Content -LiteralPath $providerFile -Encoding ASCII -ErrorAction Stop
+
+    logman.exe create trace $session -pf $providerFile -o $traceFile -f bincirc -max 16 -ets
+    if ($LASTEXITCODE -ne 0) { throw 'TRACE_START_FAILED' }
+
+    try {
+        $null = Read-Host 'Run DesktopLicense from Explorer. When the result appears, press Enter here'
+    } finally {
+        logman.exe stop $session -ets
+        if ($LASTEXITCODE -ne 0) { throw 'TRACE_STOP_FAILED' }
+    }
+
+    $etl = Get-ChildItem -LiteralPath $folder -Filter '*.etl' | Select-Object -First 1
+    if (-not $etl) { throw 'ETL_NOT_FOUND' }
+
+    $events = @(Get-WinEvent -Path $etl.FullName -Oldest -ErrorAction Stop |
+        Where-Object { $_.ProviderId -and $providers.ContainsKey($_.ProviderId) } |
+        Select-Object @{Name = 'Provider'; Expression = { $providers[$_.ProviderId] }}, Id, Level)
+    if ($events.Count -eq 0) { 'NO_MEDIA_EVENTS'; return }
+    $events | Group-Object Provider, Id, Level -NoElement | Format-Table Count, Name -AutoSize
+}
+```
