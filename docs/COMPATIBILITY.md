@@ -10,7 +10,7 @@
 | RT_MEDIA_VERIFIED | PASS (사용자 기기) | 공식 H.264/AAC MP4의 영상·음성 출력. 일시정지·재개·종료 동작은 미확인. [실기기 기록](CHECKPOINT.md#다음-게이트) |
 | Windows 보호 세션 생성·종료 | PASS (사용자 기기) | `PMP_CREATE`와 `PMP_SHUTDOWN` 모두 `S_OK`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
 | Windows 8.1 PlayReady 소스 호환성 | PASS (사용자 기기) | Microsoft 공식 샘플에서 `PLAYREADY_TYPE: YES`, `SOURCE_PROTECTION: REQUIRED`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
-| 공식 테스트 라이선스 수락 | NOT_RUN | ARM32 진단 빌드. Windows의 응답 수락 결과 대기. [시험 안내](DESKTOP_LICENSE_TEST.md) |
+| 공식 테스트 라이선스 수락 | 재시험 대기 | 첫 기기 시험에서 키 세션 생성 성공 후 요청 콜백 대기 시간 초과. Media Engine 연결로 수정했다. [시험 안내](DESKTOP_LICENSE_TEST.md) |
 | RT_DRM_VERIFIED | NOT_RUN | 정상 라이선스와 실제 보호 영상·음성 출력 시험 전 |
 | NETFLIX_PLAYBACK_VERIFIED | BLOCKED | M4 미통과, 서비스 구현 없음 |
 

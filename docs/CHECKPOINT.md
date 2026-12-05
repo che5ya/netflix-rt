@@ -43,7 +43,8 @@
 3. **2026-12-05 KST, 비보호 재생 PASS.** 사용자가 `NetflixRT.DesktopMedia.exe`에서 공식 샘플 영상이 잘 재생되고 음성이 들린다고 보고했다. 원본에는 `eng`(기본), `hin`, `zho`, `pol` AAC 트랙이 있다. 사용자는 중국어처럼 들렸다고 보고했으며 선택된 트랙, 일시정지·재개·중지·종료 동작은 미확인이다. [재생 시험 안내](DESKTOP_MEDIA_TEST.md)
 4. **2026-12-05 KST, 보호 미디어 세션 PASS.** 사용자 사진에 `COM_INIT`, `MF_STARTUP`, `PMP_CREATE`, `PMP_SHUTDOWN`, `MF_SHUTDOWN` 모두 `0x00000000`과 `PMP_SESSION: PASS`가 표시된다. 진단은 `MFCreatePMPMediaSession(0, …)`로 기본 보호 프로세스의 세션을 요청했다. [보호 미디어 세션 시험](DESKTOP_PMP_TEST.md)
 5. **2026-12-05 KST, PlayReady 호환성 PASS.** 사용자 사진에서 `MEDIA_ENGINE_FACTORY_EX`, `PLAYREADY_IS_TYPE_SUPPORTED`, `RESOLVE_MEDIA_SOURCE` 및 `REQUIRE_PROTECTED_ENVIRONMENT`가 각각 `0x00000000`으로 표시됐다. `PLAYREADY_TYPE: YES`, `SOURCE_PROTECTION: REQUIRED`, 소스와 Media Foundation 종료 결과도 확인했다. [PlayReady 호환성 시험](DESKTOP_PLAYREADY_TEST.md)
-6. 다음 시험은 `NetflixRT.DesktopLicense.exe`에서 공식 샘플을 선택해 Windows가 Microsoft 공식 테스트 라이선스 응답을 수락하는지 확인한다. 보호 영상·음성 출력은 미검증이다. [라이선스 시험 안내](DESKTOP_LICENSE_TEST.md)
+6. **2026-12-06 KST, 첫 테스트 라이선스 진단은 요청 생성 대기에서 시간 초과.** 사용자 사진에서 `VERIFY_MICROSOFT_FIXTURE`, `CREATE_MEDIA_KEYS`, `CREATE_KEY_SESSION`은 모두 `0x00000000`, `WAIT_LICENSE_CHALLENGE`는 `0x800705B4`로 확인했다. `HTTP_STATUS`와 `TEST_LICENSE_HTTPS` 출력 전 중단됐고 세션·키 객체·Media Foundation 종료는 성공했다. Microsoft 서버는 이 시험에서 요청을 받지 않았다.
+7. 재시험 빌드는 Media Engine에 키 객체를 연결하고 검증된 로컬 파일을 로드한다. 엔진이 `NeedKey`로 제공한 초기화 데이터로 키 세션을 열고, 대기 중에도 STA에서 COM 및 창 메시지를 처리한다. `WAIT_ENGINE_NEED_KEY`와 `WAIT_LICENSE_CHALLENGE`를 각각 관찰한다. 라이선스 수락과 보호 영상·음성 출력은 미검증이다. [라이선스 시험 안내](DESKTOP_LICENSE_TEST.md)
 
 재생 진단 CI는 소스 `12b7617f1a3bcb1f66f6db99e5dab3c71e12e356`에서 ARM32 빌드·PE 검사·대상 검사 6개·아티팩트 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `0548f86cd9ef664af64efc7bcd7869ad7a80c55fb900d60182deeb903e591dde`로 일치했다. 사용자 보고로 `RT_MEDIA_VERIFIED`를 영상·음성 출력 기준 PASS로 기록했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47497635819) · [재생 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47497635819/artifacts/15922403983)
 
@@ -51,7 +52,7 @@
 
 PlayReady 호환성 진단 CI는 소스 `089ffc2db9d4f1df3438aacdd8d35a172e86d0cc`에서 ARM32 빌드와 대상 검사 6개를 통과했다. Cloud와 CI의 EXE SHA-256은 `69723c1e9c2b7fb6c774bd2805be16ba609537ddfe703f9fee8b86cd7eb521bf`로 일치했다. 사용자 기기에서 위의 호환성 결과를 확인했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47526895138) · [PlayReady 호환성 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47526895138/artifacts/15936035417)
 
-테스트 라이선스 진단 CI는 소스 `6b4ac8c4d0b8ae0b455a4445ec5e010f634585f8`에서 요청 형식 검사, ARM32 빌드 및 대상 검사 6개를 통과했다. Cloud와 CI EXE의 SHA-256은 `15d880f03f9a9e54cb5ed918fd124cb7e7ca44447eb96c6c117757ca809470fb`로 일치했다. RT의 실제 라이선스 교환 결과는 대기 중이다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47530569863) · [테스트 라이선스 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47530569863/artifacts/15936503410)
+첫 테스트 라이선스 진단 CI는 소스 `6b4ac8c4d0b8ae0b455a4445ec5e010f634585f8`에서 요청 형식 검사, ARM32 빌드 및 대상 검사 6개를 통과했다. Cloud와 CI EXE의 SHA-256은 `15d880f03f9a9e54cb5ed918fd124cb7e7ca44447eb96c6c117757ca809470fb`로 일치했다. 이 실행 파일에서 위 시간 초과를 관찰했다. [첫 CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47530569863)
 
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
 

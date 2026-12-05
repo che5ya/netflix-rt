@@ -50,7 +50,7 @@ def main():
                      "Pmp": ("kernel32", "user32", "ole32"),
                      "PlayReady": ("kernel32", "user32", "ole32", "oleaut32", "comdlg32", "mfuuid"),
                      "License": ("kernel32", "user32", "ole32", "oleaut32", "comdlg32", "mfuuid", "uuid",
-                                 "shell32", "crypt32", "winhttp")}[suffix]
+                                 "shell32", "shlwapi", "crypt32", "winhttp")}[suffix]
     import_libraries = [libraries / f"lib{name}.a" for name in library_names]
 
     def run(arguments):
