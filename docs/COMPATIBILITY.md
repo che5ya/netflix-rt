@@ -10,7 +10,7 @@
 | RT_MEDIA_VERIFIED | PASS (사용자 기기) | 공식 H.264/AAC MP4의 영상·음성 출력. 일시정지·재개·종료 동작은 미확인. [실기기 기록](CHECKPOINT.md#다음-게이트) |
 | Windows 보호 세션 생성·종료 | PASS (사용자 기기) | `PMP_CREATE`와 `PMP_SHUTDOWN` 모두 `S_OK`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
 | Windows 8.1 PlayReady 소스 호환성 | PASS (사용자 기기) | Microsoft 공식 샘플에서 `PLAYREADY_TYPE: YES`, `SOURCE_PROTECTION: REQUIRED`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
-| 공식 테스트 라이선스 수락 | 재시험 대기 | Win32 대기에서 엔진의 스트림 형식 오류 `0xC00D36C4`를 수신했다. 이미 기기에서 확인한 Media Foundation 소스 해석 경로로 보호 소스를 만든 뒤 엔진에 전달하는 빌드를 준비했다. [시험 안내](DESKTOP_LICENSE_TEST.md) |
+| 공식 테스트 라이선스 수락 | 보호 세션 진단 대기 | Media Foundation의 보호 소스 생성과 엔진 전달 성공 후에도 Media Engine이 `0xC00D36C4`를 반환했다. 새 진단은 Media Foundation 보호 세션에서 영상 출력 토폴로지와 활성화 요청을 확인한다. [시험 안내](DESKTOP_PMP_TOPOLOGY_TEST.md) |
 | RT_DRM_VERIFIED | NOT_RUN | 정상 라이선스와 실제 보호 영상·음성 출력 시험 전 |
 | NETFLIX_PLAYBACK_VERIFIED | BLOCKED | M4 미통과, 서비스 구현 없음 |
 

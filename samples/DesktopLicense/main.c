@@ -19,12 +19,8 @@
 #endif
 _Static_assert(sizeof(void *) == 4, "ARM32 pointers required");
 
-enum { FIXTURE_BYTES = 5522519, MAX_MESSAGE = 262144, MAX_INIT_DATA = 65536,
+enum { MAX_MESSAGE = 262144, MAX_INIT_DATA = 65536,
        MAX_RESPONSE = 524288, WAIT_MS = 30000 };
-static const BYTE fixture_sha256[] = {
-    0x7a, 0x7a, 0x9b, 0x73, 0x84, 0xcd, 0x71, 0x07, 0xcc, 0xac, 0x2d, 0xf6, 0x2c, 0x0c, 0x99, 0xbd,
-    0x3d, 0xcf, 0x3a, 0xfd, 0x73, 0xba, 0xf2, 0xf8, 0xaf, 0xc5, 0xbf, 0x99, 0x61, 0x0c, 0xf6, 0x9d
-};
 static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (Resolved Source)";
 static const WCHAR source_id[] = L"netflixrt-test://local/superspeedway.ismv";
 static const WCHAR license_host[] = L"test.playready.microsoft.com";
@@ -38,10 +34,6 @@ static HANDLE heap;
 typedef HRESULT (WINAPI *StartupFn)(ULONG, DWORD);
 typedef HRESULT (WINAPI *ShutdownFn)(void);
 typedef HRESULT (WINAPI *CreateAttributesFn)(IMFAttributes **, UINT32);
-typedef HRESULT (WINAPI *CreateFileStreamFn)(MF_FILE_ACCESSMODE, MF_FILE_OPENMODE, MF_FILE_FLAGS, LPCWSTR,
-                                             IMFByteStream **);
-typedef HRESULT (WINAPI *CreateResolverFn)(IMFSourceResolver **);
-typedef HRESULT (WINAPI *RequireProtectedFn)(IMFPresentationDescriptor *);
 typedef HRESULT (WINAPI *CreateAsyncResultFn)(IUnknown *, IMFAsyncCallback *, IUnknown *, IMFAsyncResult **);
 typedef HRESULT (WINAPI *InvokeCallbackFn)(IMFAsyncResult *);
 
@@ -107,36 +99,7 @@ static void ClearBytes(void *buffer, DWORD bytes)
     HeapFree(heap, 0, buffer);
 }
 
-static HRESULT VerifyFixture(IMFByteStream *stream)
-{
-    QWORD bytes = 0;
-    HRESULT hr = IMFByteStream_GetLength(stream, &bytes);
-    if (FAILED(hr)) return hr;
-    if (bytes != FIXTURE_BYTES) return E_INVALIDARG;
-    BYTE *data = HeapAlloc(heap, 0, FIXTURE_BYTES);
-    if (!data) return E_OUTOFMEMORY;
-    for (ULONG offset = 0; offset < FIXTURE_BYTES;) {
-        ULONG remaining = FIXTURE_BYTES - offset, read = 0;
-        hr = IMFByteStream_Read(stream, data + offset, remaining, &read);
-        if (FAILED(hr)) goto done;
-        if (!read || read > remaining) { hr = E_INVALIDARG; goto done; }
-        offset += read;
-    }
-    BYTE actual[sizeof(fixture_sha256)];
-    DWORD actual_bytes = sizeof(actual);
-    if (!CryptHashCertificate2(L"SHA256", 0, NULL, data, FIXTURE_BYTES, actual, &actual_bytes)) {
-        hr = LastErrorCode();
-        goto done;
-    }
-    hr = E_INVALIDARG;
-    if (actual_bytes != sizeof(fixture_sha256)) goto done;
-    for (unsigned i = 0; i < sizeof(fixture_sha256); ++i) if (actual[i] != fixture_sha256[i]) goto done;
-    hr = IMFByteStream_SetCurrentPosition(stream, 0);
-
-done:
-    HeapFree(heap, 0, data);
-    return hr;
-}
+#include "../shared/protected_fixture.h"
 
 static ULONG STDMETHODCALLTYPE AddRef(IMFMediaKeySessionNotify *self)
 {
@@ -639,64 +602,6 @@ static HWND CreatePlaybackWindow(void)
                            window_class.hInstance, NULL);
 }
 
-static BOOL ResolveFixture(HMODULE platform, HMODULE foundation, IMFMediaSource **source)
-{
-    WCHAR root[] = {path[0], L':', L'\\', L'\0'};
-    if (path[1] != L':' || path[2] != L'\\') return Record(L"LOCAL_FIXTURE", E_INVALIDARG);
-    UINT drive = GetDriveTypeW(root);
-    if (drive != DRIVE_FIXED && drive != DRIVE_REMOVABLE && drive != DRIVE_CDROM)
-        return Record(L"LOCAL_FIXTURE", E_INVALIDARG);
-
-    CreateFileStreamFn create_file = (CreateFileStreamFn)GetProcAddress(platform, "MFCreateFile");
-    CreateResolverFn create_resolver = (CreateResolverFn)GetProcAddress(platform, "MFCreateSourceResolver");
-    RequireProtectedFn require_protected = (RequireProtectedFn)GetProcAddress(foundation, "MFRequireProtectedEnvironment");
-    if (!create_file || !create_resolver || !require_protected)
-        return Record(L"MEDIA_SOURCE_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND));
-
-    BOOL result = FALSE;
-    IMFByteStream *stream = NULL;
-    IMFAttributes *attributes = NULL;
-    IMFSourceResolver *resolver = NULL;
-    IMFMediaSource *candidate = NULL;
-    IMFPresentationDescriptor *descriptor = NULL;
-    IUnknown *object = NULL;
-    MF_OBJECT_TYPE type = MF_OBJECT_INVALID;
-
-    if (!Record(L"FILE_STREAM", create_file(MF_ACCESSMODE_READ, MF_OPENMODE_FAIL_IF_NOT_EXIST, MF_FILEFLAGS_NONE,
-                                             path, &stream))) goto done;
-    if (!Record(L"VERIFY_MICROSOFT_FIXTURE", VerifyFixture(stream))) goto done;
-    if (!Require(L"STREAM_ATTRIBUTES", IMFByteStream_QueryInterface(stream, &IID_IMFAttributes,
-                                                                 (void **)&attributes))) goto done;
-    if (!Require(L"STREAM_MIME", IMFAttributes_SetString(attributes, &MF_BYTESTREAM_CONTENT_TYPE,
-                                                        L"video/mp4"))) goto done;
-    if (!Require(L"SOURCE_RESOLVER", create_resolver(&resolver))) goto done;
-    /* Resolve the same read-only stream that was verified, using the MIME hint from DesktopPlayReady. */
-    HRESULT hr = IMFSourceResolver_CreateObjectFromByteStream(resolver, stream, NULL, MF_RESOLUTION_MEDIASOURCE,
-                                                              NULL, &type, &object);
-    if (SUCCEEDED(hr) && (type != MF_OBJECT_MEDIASOURCE || !object)) hr = E_UNEXPECTED;
-    if (!Record(L"RESOLVE_MEDIA_SOURCE", hr)) goto done;
-    if (!Require(L"MEDIA_SOURCE", IUnknown_QueryInterface(object, &IID_IMFMediaSource, (void **)&candidate))) goto done;
-    if (!Require(L"PRESENTATION_DESCRIPTOR", IMFMediaSource_CreatePresentationDescriptor(candidate, &descriptor)))
-        goto done;
-    hr = require_protected(descriptor);
-    if (!Record(L"REQUIRE_PROTECTED_ENVIRONMENT", hr == S_FALSE ? E_UNEXPECTED : hr)) goto done;
-    *source = candidate;
-    candidate = NULL;
-    result = TRUE;
-
-done:
-    if (descriptor) IMFPresentationDescriptor_Release(descriptor);
-    if (candidate) {
-        IMFMediaSource_Shutdown(candidate);
-        IMFMediaSource_Release(candidate);
-    }
-    if (object) IUnknown_Release(object);
-    if (resolver) IMFSourceResolver_Release(resolver);
-    if (attributes) IMFAttributes_Release(attributes);
-    if (stream) IMFByteStream_Release(stream);
-    return result;
-}
-
 static BOOL OpenProtectedSource(HMODULE platform, IMFMediaEngineClassFactoryEx *factory, HWND playback_window,
                                 IMFMediaEngine **engine)
 {
@@ -761,7 +666,7 @@ static void RunTest(void)
     mf_started = TRUE;
     foundation = LoadLibraryExW(L"mf.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!foundation) { Record(L"LOAD_MF", LastErrorCode()); goto cleanup; }
-    if (!ResolveFixture(platform, foundation, &resolved_source)) goto cleanup;
+    if (!ResolveFixture(platform, foundation, path, heap, &resolved_source)) goto cleanup;
     hr = CoCreateInstance(&CLSID_MFMediaEngineClassFactory, NULL, CLSCTX_INPROC_SERVER,
                           &IID_IMFMediaEngineClassFactoryEx, (void **)&factory);
     if (!Record(L"MEDIA_ENGINE_FACTORY_EX", hr)) goto cleanup;

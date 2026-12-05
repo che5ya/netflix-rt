@@ -9,7 +9,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 inspect = runpy.run_path(str(ROOT / "scripts/inspect-desktop-pe.py"))["inspect"]
-if "--license" in sys.argv:
+if "--pmp-topology" in sys.argv:
+    sys.argv.remove("--pmp-topology")
+    POLICY = json.loads((ROOT / "scripts/desktop-pmp-topology-imports.json").read_text())
+    MANIFEST = (ROOT / "samples/DesktopPmpTopology/pmp-topology.manifest").read_bytes()
+    EXE = ROOT / "artifacts/desktop-pmp-topology/package/NetflixRT.DesktopPmpTopology.exe"
+elif "--license" in sys.argv:
     sys.argv.remove("--license")
     POLICY = json.loads((ROOT / "scripts/desktop-license-imports.json").read_text())
     MANIFEST = (ROOT / "samples/DesktopLicense/license.manifest").read_bytes()

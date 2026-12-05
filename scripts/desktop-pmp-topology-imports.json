@@ -1,0 +1,7 @@
+{
+  "kernel32.dll": ["AcquireSRWLockExclusive", "ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetLastError", "GetModuleHandleW", "GetProcAddress", "GetProcessHeap", "GetTickCount", "HeapAlloc", "HeapFree", "LoadLibraryExW", "ReleaseSRWLockExclusive"],
+  "user32.dll": ["CreateWindowExW", "DefWindowProcW", "DestroyWindow", "DispatchMessageW", "LoadCursorW", "MessageBoxW", "MsgWaitForMultipleObjectsEx", "PeekMessageW", "RegisterClassExW", "ShowWindow", "TranslateMessage"],
+  "ole32.dll": ["CoInitializeEx", "CoUninitialize"],
+  "comdlg32.dll": ["CommDlgExtendedError", "GetOpenFileNameW"],
+  "crypt32.dll": ["CryptHashCertificate2"]
+}

@@ -18,12 +18,13 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--media", action="store_const", dest="target", const="Media", help="Build the clear MP4 playback diagnostic")
     group.add_argument("--pmp", action="store_const", dest="target", const="Pmp", help="Build the protected media session diagnostic")
+    group.add_argument("--pmp-topology", action="store_const", dest="target", const="PmpTopology", help="Build the protected video topology diagnostic")
     group.add_argument("--playready", action="store_const", dest="target", const="PlayReady", help="Build the PlayReady source compatibility diagnostic")
     group.add_argument("--license", action="store_const", dest="target", const="License", help="Build the Microsoft PlayReady test license diagnostic")
     parser.set_defaults(target="Probe")
     args = parser.parse_args()
     suffix = args.target
-    resource = suffix.lower()
+    resource = "pmp-topology" if suffix == "PmpTopology" else suffix.lower()
     config = json.loads((ROOT / "scripts/desktop-toolchain.json").read_text())
     toolchain = Path(os.environ.get("NETFLIXRT_LLVM_ROOT", ROOT / ".tools" / config["archive_root"]))
     marker = toolchain / ".netflixrt-verified-sha256"
@@ -44,10 +45,12 @@ def main():
     resource_object = objects / f"{resource}.res.obj"
     quickstart = ROOT / "docs" / {"Probe": "DESKTOP_QUICKSTART.md", "Media": "DESKTOP_MEDIA_TEST.md",
                                    "Pmp": "DESKTOP_PMP_TEST.md", "PlayReady": "DESKTOP_PLAYREADY_TEST.md",
-                                   "License": "DESKTOP_LICENSE_TEST.md"}[suffix]
+                                   "License": "DESKTOP_LICENSE_TEST.md",
+                                   "PmpTopology": "DESKTOP_PMP_TOPOLOGY_TEST.md"}[suffix]
     library_names = {"Probe": ("kernel32", "user32", "gdi32"),
                      "Media": ("kernel32", "user32", "gdi32", "ole32", "comdlg32", "uuid"),
                      "Pmp": ("kernel32", "user32", "ole32"),
+                     "PmpTopology": ("kernel32", "user32", "ole32", "comdlg32", "mfuuid", "uuid", "crypt32"),
                      "PlayReady": ("kernel32", "user32", "ole32", "oleaut32", "comdlg32", "mfuuid"),
                      "License": ("kernel32", "user32", "ole32", "oleaut32", "comdlg32", "mfuuid", "uuid",
                                  "shell32", "crypt32", "winhttp")}[suffix]
@@ -69,8 +72,10 @@ def main():
     report["toolchain"] = config
     report["source_commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     report["source_dirty"] = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
+    shared = [ROOT / "samples/shared" / name for name in ("content_protection.h", "protected_fixture.h")]
+    source_headers = sorted(source.glob("*.h")) + (shared if suffix in ("License", "PmpTopology") else [])
     report["source_sha256"] = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in [source / "main.c", *sorted(source.glob("*.h")), rc, manifest, ROOT / "scripts/build-desktop.py",
+        for path in [source / "main.c", *source_headers, rc, manifest, ROOT / "scripts/build-desktop.py",
                      ROOT / "scripts/inspect-desktop-pe.py", policy]}
     (package / "build-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     shutil.copyfile(quickstart, package / "README.md")
