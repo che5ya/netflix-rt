@@ -18,7 +18,7 @@ Windows RT 8.1 / ARM32의 Surface RT에서 네이티브 미디어 앱의 가능�
 | 비보호 영상 | PASS — 사용자 Surface RT에서 공식 H.264/AAC MP4의 영상과 음성 출력 확인 |
 | Windows 보호 미디어 세션 | PASS — 사용자 Surface RT에서 보호 세션 생성·종료 성공 |
 | PlayReady 소스 호환성 | PASS — 사용자 Surface RT에서 H.264/AAC 지원 조회와 보호 파일 인식 확인 |
-| PlayReady 라이선스 및 보호 재생 | SuperSpeedway와 Tears of Steel 모두 실기기 보호 토폴로지 해석에서 오류. 비보호 영상으로 일반 세션과 보호 세션을 비교하는 빌드 제공 |
+| PlayReady 라이선스 및 보호 재생 | 비보호 영상의 일반/PMP 세션은 실기기에서 시작. 두 보호 샘플의 기존 경로는 토폴로지 해석 오류. 같은 CENC 파일을 보호 프로세스 안에서 여는 진단 빌드 제공 |
 | 기존 APPX 경로 | 보관됨. 패키지 생성 로그는 있었으나 후처리 지연으로 취소했으며 현재 목표에서 제외 |
 
 비보호 재생 시험에 사용한 빌드와 절차를 다시 확인할 수 있다. [ARM32 재생 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47497635819/artifacts/15922403983) · [Surface RT 재생 시험 안내](docs/DESKTOP_MEDIA_TEST.md)
@@ -45,7 +45,7 @@ GitHub에서 **Build Windows RT 8.1 ARM32 desktop probe**를 수동 실행하면
 
 `--license`는 Media Engine을 통한 Microsoft 공식 샘플의 라이선스 교환을 시험하는 `NetflixRT.DesktopLicense.exe`를 빌드한다. [Media Engine 라이선스 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47540957481/artifacts/15941323198) · [시험 안내](docs/DESKTOP_LICENSE_TEST.md)
 
-`--pmp-topology`는 동일한 공식 비보호 영상으로 일반 미디어 세션과 Windows 보호 미디어 세션을 비교하는 `NetflixRT.DesktopPmpTopology.exe`를 빌드한다. [PMP Control 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47547796418/artifacts/15944017663) · [시험 안내](docs/DESKTOP_PMP_TOPOLOGY_TEST.md)
+`--pmp-topology`는 공식 CENC 샘플을 Windows 보호 프로세스 안에서 여는 `NetflixRT.DesktopPmpTopology.exe`를 빌드한다. [PMP Remote Source 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47548956271/artifacts/15943958633) · [시험 안내](docs/DESKTOP_PMP_TOPOLOGY_TEST.md)
 
 ## 자료
 
