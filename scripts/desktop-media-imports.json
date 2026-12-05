@@ -1,0 +1,7 @@
+{
+  "kernel32.dll": ["ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetLastError", "GetModuleHandleW", "GetProcAddress", "GetTickCount", "LoadLibraryExW", "lstrcmpiW", "lstrlenW"],
+  "user32.dll": ["BeginPaint", "CreateWindowExW", "DefWindowProcW", "DestroyWindow", "DispatchMessageW", "EnableWindow", "EndPaint", "FillRect", "GetMessageW", "InvalidateRect", "IsDialogMessageW", "KillTimer", "LoadCursorW", "MessageBoxW", "PostMessageW", "PostQuitMessage", "RegisterClassExW", "SendMessageW", "SetTimer", "SetWindowTextW", "ShowWindow", "TranslateMessage", "UpdateWindow"],
+  "gdi32.dll": ["GetStockObject"],
+  "ole32.dll": ["CoInitializeEx", "CoUninitialize"],
+  "comdlg32.dll": ["CommDlgExtendedError", "GetOpenFileNameW"]
+}

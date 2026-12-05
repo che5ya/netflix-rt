@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build and validate a native ARM32 desktop probe on Linux; no Windows VM."""
+import argparse
 import hashlib
 import json
 import os
@@ -13,6 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--media", action="store_true", help="Build the clear MP4 playback diagnostic")
+    args = parser.parse_args()
+    suffix = "Media" if args.media else "Probe"
+    resource = suffix.lower()
     config = json.loads((ROOT / "scripts/desktop-toolchain.json").read_text())
     toolchain = Path(os.environ.get("NETFLIXRT_LLVM_ROOT", ROOT / ".tools" / config["archive_root"]))
     marker = toolchain / ".netflixrt-verified-sha256"
@@ -20,12 +26,20 @@ def main():
         raise SystemExit("Run install-desktop-tools.py first; the pinned compiler must be verified.")
     tools = toolchain / "bin"
     libraries = toolchain / "armv7-w64-mingw32/lib"
-    output = ROOT / "artifacts/desktop-probe"
+    output = ROOT / f"artifacts/desktop-{resource}"
     objects = output / "build"
     package = output / "package"
     objects.mkdir(parents=True, exist_ok=True)
     package.mkdir(parents=True, exist_ok=True)
-    source = ROOT / "samples/DesktopProbe"
+    source = ROOT / f"samples/Desktop{suffix}"
+    policy = ROOT / ("scripts/desktop-media-imports.json" if args.media else "scripts/desktop-imports.json")
+    rc = source / f"{resource}.rc"
+    manifest = source / f"{resource}.manifest"
+    resource_object = objects / f"{resource}.res.obj"
+    quickstart = ROOT / ("docs/DESKTOP_MEDIA_TEST.md" if args.media else "docs/DESKTOP_QUICKSTART.md")
+    import_libraries = [libraries / f"lib{name}.a" for name in ("kernel32", "user32", "gdi32")]
+    if args.media:
+        import_libraries.extend(libraries / f"lib{name}.a" for name in ("ole32", "comdlg32", "uuid"))
 
     def run(arguments):
         subprocess.run([str(arg) for arg in arguments], cwd=ROOT, check=True, timeout=120)
@@ -33,30 +47,26 @@ def main():
     run([tools / "armv7-w64-mingw32-clang", "-std=c11", "-Os", "-Wall", "-Wextra", "-Werror",
          "-ffreestanding", "-fno-builtin", "-funwind-tables", "-mthumb", "-march=armv7-a",
          "-mfpu=vfpv3-d16", "-mfloat-abi=hard", "-c", source / "main.c", "-o", objects / "main.obj"])
-    run([tools / "armv7-w64-mingw32-windres", "-I", source, "-i", source / "probe.rc",
-         "-o", objects / "probe.res.obj", "-O", "coff"])
-    exe = package / "NetflixRT.DesktopProbe.exe"
+    run([tools / "armv7-w64-mingw32-windres", "-I", source, "-i", rc, "-o", resource_object, "-O", "coff"])
+    exe = package / f"NetflixRT.Desktop{suffix}.exe"
     run([tools / "lld-link", "/machine:arm", "/subsystem:windows,6.3", "/osversion:6.3",
-         "/entry:ProbeEntry", "/nodefaultlib", "/dynamicbase", "/nxcompat", "/appcontainer:no",
-         "/manifest:no", "/timestamp:0", "/out:" + str(exe), objects / "main.obj", objects / "probe.res.obj",
-         libraries / "libkernel32.a", libraries / "libuser32.a", libraries / "libgdi32.a"])
+         f"/entry:{suffix}Entry", "/nodefaultlib", "/dynamicbase", "/nxcompat", "/appcontainer:no",
+         "/manifest:no", "/timestamp:0", "/out:" + str(exe), objects / "main.obj", resource_object, *import_libraries])
     inspect = runpy.run_path(str(ROOT / "scripts/inspect-desktop-pe.py"))["inspect"]
-    report = inspect(exe.read_bytes(), json.loads((ROOT / "scripts/desktop-imports.json").read_text()),
-                     (source / "probe.manifest").read_bytes())
+    report = inspect(exe.read_bytes(), json.loads(policy.read_text()), manifest.read_bytes())
     report["toolchain"] = config
     report["source_commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     report["source_dirty"] = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
     report["source_sha256"] = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in [source / "main.c", source / "probe.rc", source / "probe.manifest",
-                     ROOT / "scripts/build-desktop.py", ROOT / "scripts/inspect-desktop-pe.py",
-                     ROOT / "scripts/desktop-imports.json"]}
+        for path in [source / "main.c", rc, manifest, ROOT / "scripts/build-desktop.py",
+                     ROOT / "scripts/inspect-desktop-pe.py", policy]}
     (package / "build-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-    shutil.copyfile(ROOT / "docs/DESKTOP_QUICKSTART.md", package / "README.md")
+    shutil.copyfile(quickstart, package / "README.md")
     shutil.copyfile(ROOT / "docs/licenses/COPYING.MinGW-w64-runtime.txt", package / "COPYING.MinGW-w64-runtime.txt")
-    names = ["NetflixRT.DesktopProbe.exe", "build-report.json", "README.md", "COPYING.MinGW-w64-runtime.txt"]
+    names = [exe.name, "build-report.json", "README.md", "COPYING.MinGW-w64-runtime.txt"]
     (package / "SHA256SUMS.txt").write_text("".join(hashlib.sha256((package / name).read_bytes()).hexdigest()
         + "  " + name + "\n" for name in names), encoding="ascii")
-    archive = output / "NetflixRT-DesktopProbe-ARM32.zip"
+    archive = output / f"NetflixRT-Desktop{suffix}-ARM32.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
         for name in names + ["SHA256SUMS.txt"]:
             bundle.write(package / name, name)

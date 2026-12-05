@@ -40,7 +40,7 @@
 
 1. Linux cross-build/검사/업로드 게이트는 완료했다. 새 코드 변경이 없으면 같은 검사를 반복할 필요가 없다.
 2. 사용자의 Windows RT 8.1 기기에서 EXE 창과 구성요소 진단을 확인했다. 종료 동작은 다음 기기 시험에서 함께 확인할 수 있다.
-3. 데스크톱 Media Foundation을 초기화하고 공식 비보호 H.264/AAC MP4의 화면과 음성을 기기에서 확인한다.
+3. 데스크톱 Media Foundation으로 비보호 H.264/AAC를 여는 `NetflixRT.DesktopMedia.exe`를 빌드했다. 실제 화면·음성·일시정지·종료는 사용자 기기에서 확인한다. [재생 시험 안내](DESKTOP_MEDIA_TEST.md)
 4. Store용 PlayReady SDK를 desktop에서 그대로 쓸 수 있다고 가정하지 않는다. 정상 ARM desktop 보호 경로가 입증되지 않으면 DRM/Netflix는 BLOCKED다.
 
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.

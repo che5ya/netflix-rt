@@ -34,3 +34,23 @@ jobs:
           path: artifacts/desktop-probe/package/
           retention-days: 7
           if-no-files-found: error
+      - name: Build and validate the clear MP4 diagnostic
+        run: |
+          python3 scripts/build-desktop.py --media
+          python3 tests/DesktopBinary/check_rejections.py --media
+      - name: Publish MP4 diagnostic checksum
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('artifacts/desktop-media/package/build-report.json').read_text())
+          keys = ['status', 'machine', 'os_version', 'appcontainer', 'bytes', 'sha256', 'source_commit', 'rt_media']
+          print('::notice title=Desktop media result::' + json.dumps({key: report[key] for key in keys}))
+          PY
+      - name: Upload ARM32 MP4 diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: NetflixRT-DesktopMedia-ARM32-${{ github.run_id }}
+          path: artifacts/desktop-media/package/
+          retention-days: 14
+          if-no-files-found: error

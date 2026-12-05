@@ -42,3 +42,16 @@ NETFLIXRT_LLVM_ROOT=/workspace/.tools/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_
 [Linux CI 47459224008](https://github.com/che5ya/netflix-rt/actions/runs/47459224008)는 도구 fresh 설치부터 EXE 검사/6개 테스트/업로드까지 성공했다. job 20초, native build와 검사 step은 API 시간 기록상 1초 미만이었다. 소스 `6e5907782c2813cbad622c1bd39e8b0fa052bf4b`에서 생성한 EXE 6,656 bytes의 SHA-256은 Cloud local 빌드와 동일했다. 구체적인 헤더/해시/아티팩트는 [CI 기록](research/desktop-build-ci.json)을 참고한다.
 
 2026-12-05 사용자 기기에서 데스크톱 창과 구성요소 진단 버튼이 동작했다. 미디어 DLL 4개의 로드와 함수 주소 조회를 확인했다. 다음 검증은 Media Foundation 초기화 및 비보호 영상·음성 출력이다. [실기기 기록](CHECKPOINT.md#surface-rt-실기기-확인-2026-12-05-kst)
+
+## 비보호 MP4 재생 진단
+
+```sh
+python3 scripts/build-desktop.py --media
+python3 tests/DesktopBinary/check_rejections.py --media
+```
+
+`samples/DesktopMedia`의 네이티브 EXE는 GUI 스레드에서 COM을 초기화하고 System32의 `mfplat.dll`과 `mfplay.dll`을 로드한다. `MFStartup`과 `MFPCreateMediaPlayer`를 호출한 후 비동기로 로컬 MP4를 연다. 미디어 항목의 `IsProtected`, 영상 및 음성 스트림 존재를 확인한 뒤 테스트 재생을 시작한다. 재생 제어와 파일 열기는 MFPlay 이벤트로 상태를 갱신한다. 앱은 DLL·함수 조회, 미디어 준비·재생 오류에 대해 단계와 숫자 코드만 표시한다.
+
+MFPlay의 Windows 데스크톱 API 문서와 ARM용 MinGW 헤더에서 호출 규약·함수·이벤트를 확인했다. 기본 콜백은 플레이어를 만든 스레드에서 실행된다. 렌더링 창은 `WM_PAINT`에서 `UpdateVideo`를 호출한다. [MFPlay 초기화와 콜백](https://learn.microsoft.com/windows/win32/medfound/getting-started-with-mfplay) · [IsProtected](https://learn.microsoft.com/windows/win32/api/mfplay/nf-mfplay-imfpmediaitem-isprotected) · [UpdateVideo](https://learn.microsoft.com/windows/win32/api/mfplay/nf-mfplay-imfpmediaplayer-updatevideo)
+
+빌드 검사는 ARMNT, OS/subsystem 6.3, Windows GUI, AppContainer 없음, CRT/CLR 없음과 시스템 DLL별 허용 import를 확인한다. 파일 선택과 COM 초기화를 위해 `comdlg32.dll`, `ole32.dll`을 사용한다. 공식 MP4의 원본 URL·크기·SHA-256을 검증했고 `ffprobe`로 H.264/AAC를 확인했다. 실제 RT 재생은 기기에서 확인한다. [재생 시험 절차](DESKTOP_MEDIA_TEST.md)

@@ -121,7 +121,10 @@ def inspect(data, policy, manifest):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("exe", type=Path)
+    parser.add_argument("--media", action="store_true", help="Validate the clear MP4 playback diagnostic")
     args = parser.parse_args()
+    imports = "desktop-media-imports.json" if args.media else "desktop-imports.json"
+    manifest = "DesktopMedia/media.manifest" if args.media else "DesktopProbe/probe.manifest"
     print(json.dumps(inspect(args.exe.read_bytes(),
-        json.loads((ROOT / "scripts/desktop-imports.json").read_text()),
-        (ROOT / "samples/DesktopProbe/probe.manifest").read_bytes()), indent=2))
+        json.loads((ROOT / "scripts" / imports).read_text()),
+        (ROOT / "samples" / manifest).read_bytes()), indent=2))

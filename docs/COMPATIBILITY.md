@@ -7,7 +7,7 @@
 | DESKTOP_BINARY_STRUCTURE_VERIFIED | PASS (Cloud 및 GitHub Linux CI) | ARMNT/PE32/Thumb-2, GUI, OS/subsystem 6.3, AppContainer 없음, ARM unwind, manifest, 허용 import |
 | 잘못된 대상 거부 검사 | PASS | 정상 EXE + ARM64/AppContainer/Win10/CLR/UCRT 변형, 6 tests |
 | RT_DESKTOP_LAUNCH_VERIFIED | PASS (사용자 기기) | 사용자 사진에서 창·진단 버튼 동작 및 미디어 DLL 4개의 로드·함수 주소 조회 확인. 종료 동작은 미확인. [실기기 기록](CHECKPOINT.md#surface-rt-실기기-확인-2026-12-05-kst) |
-| RT_MEDIA_VERIFIED | NOT_RUN | desktop 재생 구현 전, DLL/export 존재로 대체 불가 |
+| RT_MEDIA_VERIFIED | NOT_RUN | 비보호 MP4 재생 진단을 빌드했다. 실제 기기에서 화면과 음성을 각각 확인한다. [재생 시험 안내](DESKTOP_MEDIA_TEST.md) |
 | RT_DRM_VERIFIED | BLOCKED | Store SDK는 desktop 지원 증거가 아님; 정상 ARM desktop 보호 경로 미검증 |
 | NETFLIX_PLAYBACK_VERIFIED | BLOCKED | M4 미통과, 서비스 구현 없음 |
 

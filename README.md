@@ -15,10 +15,13 @@ Windows RT 8.1 / ARM32의 Surface RT에서 네이티브 미디어 앱의 가능�
 | 실행 의존성 | kernel32/user32/gdi32의 허용 API만 사용. CRT/.NET/Store runtime 없음 |
 | 잘못된 대상 거부 검사 | ARM64·AppContainer·Win10 subsystem·CLR·UCRT 등 6개 검사 통과 |
 | RT 데스크톱 창 실행 | PASS — 사용자 기기에서 창과 진단 버튼 동작 확인, 미디어 DLL 4개의 로드·함수 조회 성공 |
-| 비보호 영상 / DRM / Netflix | 비보호 재생 미검증, DRM 및 Netflix 연동 보류 |
+| 비보호 영상 | ARM32 재생 진단 EXE 작성 및 바이너리 검사 통과. 실기기 영상·음성 출력 확인 대기 |
+| DRM / Netflix | 정상적인 ARM 데스크톱 보호 경로 확인 대기 |
 | 기존 APPX 경로 | 보관됨. 패키지 생성 로그는 있었으나 후처리 지연으로 취소했으며 현재 목표에서 제외 |
 
-[검증된 첫 데스크톱 probe 다운로드](https://github.com/che5ya/netflix-rt/actions/runs/47459224008/artifacts/15905722199) · [성공한 CI](https://github.com/che5ya/netflix-rt/actions/runs/47459224008) (job 20초, 아티팩트 7일 보관). 이 다운로드는 실행 진단용이며 미디어/Netflix 앱 완성본이 아니다.
+다음 기기 시험은 `NetflixRT.DesktopMedia.exe`에서 공식 비보호 MP4를 열고 영상과 음성을 확인하는 단계다. [Surface RT 재생 시험 안내](docs/DESKTOP_MEDIA_TEST.md)
+
+첫 데스크톱 창 진단 빌드의 기록은 별도로 확인할 수 있다. [창 진단 CI](https://github.com/che5ya/netflix-rt/actions/runs/47459224008)
 
 ## 빌드 및 기기 확인
 
@@ -26,13 +29,13 @@ Windows RT 8.1 / ARM32의 Surface RT에서 네이티브 미디어 앱의 가능�
 
 ```sh
 python3 scripts/install-desktop-tools.py
-python3 scripts/build-desktop.py
-python3 tests/DesktopBinary/check_rejections.py
+python3 scripts/build-desktop.py --media
+python3 tests/DesktopBinary/check_rejections.py --media
 ```
 
-결과 ZIP: `artifacts/desktop-probe/NetflixRT-DesktopProbe-ARM32.zip`. 미서명 개발용 EXE, 실행 안내, PE 검사 보고, 체크섬, 제3자 고지를 포함한다. 실제 기기의 실행 허용과 동작은 별도다. [실행 안내](docs/DESKTOP_QUICKSTART.md)대로 창과 **미디어 구성요소 확인** 버튼을 시험한다.
+`artifacts/desktop-media/NetflixRT-DesktopMedia-ARM32.zip`에는 미서명 개발용 EXE, 실행 안내, PE 검사 보고, 체크섬, 제3자 고지가 들어 있다. `--media`를 빼면 이전 창 진단을 재현할 수 있다. [빌드 안내](docs/DESKTOP_BUILD.md)
 
-GitHub에서는 **Build Windows RT 8.1 ARM32 desktop probe**를 수동 실행한다. Ubuntu 실행기에서 같은 빌드/검사를 수행하고 아티팩트를 7일 보관한다. 기존 Store CI 정의는 `archive/store-ci`에 보존했다.
+GitHub에서 **Build Windows RT 8.1 ARM32 desktop probe**를 수동 실행하면 창 진단과 재생 진단을 빌드하고 각각 아티팩트로 올린다. 재생 진단 아티팩트 보관 기간은 14일이다.
 
 ## 자료
 

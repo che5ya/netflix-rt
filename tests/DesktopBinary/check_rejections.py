@@ -4,18 +4,27 @@ import json
 from pathlib import Path
 import runpy
 import struct
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 inspect = runpy.run_path(str(ROOT / "scripts/inspect-desktop-pe.py"))["inspect"]
-POLICY = json.loads((ROOT / "scripts/desktop-imports.json").read_text())
-MANIFEST = (ROOT / "samples/DesktopProbe/probe.manifest").read_bytes()
+MEDIA = "--media" in sys.argv
+if MEDIA:
+    sys.argv.remove("--media")
+    POLICY = json.loads((ROOT / "scripts/desktop-media-imports.json").read_text())
+    MANIFEST = (ROOT / "samples/DesktopMedia/media.manifest").read_bytes()
+    EXE = ROOT / "artifacts/desktop-media/package/NetflixRT.DesktopMedia.exe"
+else:
+    POLICY = json.loads((ROOT / "scripts/desktop-imports.json").read_text())
+    MANIFEST = (ROOT / "samples/DesktopProbe/probe.manifest").read_bytes()
+    EXE = ROOT / "artifacts/desktop-probe/package/NetflixRT.DesktopProbe.exe"
 
 
 class WrongTargetArtifactTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.original = (ROOT / "artifacts/desktop-probe/package/NetflixRT.DesktopProbe.exe").read_bytes()
+        cls.original = EXE.read_bytes()
         cls.pe = struct.unpack_from("<I", cls.original, 0x3C)[0]
         cls.optional = cls.pe + 24
 
