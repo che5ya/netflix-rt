@@ -39,4 +39,6 @@ NETFLIXRT_LLVM_ROOT=/workspace/.tools/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_
 
 ## 실제 검증 결과
 
-[Linux CI 47459224008](https://github.com/che5ya/netflix-rt/actions/runs/47459224008)는 도구 fresh 설치부터 EXE 검사/6개 테스트/업로드까지 성공했다. job 20초, native build와 검사 step은 API 시간 기록상 1초 미만이었다. 소스 `6e5907782c2813cbad622c1bd39e8b0fa052bf4b`에서 생성한 EXE 6,656 bytes의 SHA-256은 Cloud local 빌드와 동일했다. 구체적인 헤더/해시/아티팩트는 [CI 기록](research/desktop-build-ci.json)을 참고한다. 실제 RT 실행은 여전히 NOT_RUN이다.
+[Linux CI 47459224008](https://github.com/che5ya/netflix-rt/actions/runs/47459224008)는 도구 fresh 설치부터 EXE 검사/6개 테스트/업로드까지 성공했다. job 20초, native build와 검사 step은 API 시간 기록상 1초 미만이었다. 소스 `6e5907782c2813cbad622c1bd39e8b0fa052bf4b`에서 생성한 EXE 6,656 bytes의 SHA-256은 Cloud local 빌드와 동일했다. 구체적인 헤더/해시/아티팩트는 [CI 기록](research/desktop-build-ci.json)을 참고한다.
+
+2026-12-05 사용자 기기에서 데스크톱 창과 구성요소 진단 버튼이 동작했다. 미디어 DLL 4개의 로드와 함수 주소 조회를 확인했다. 다음 검증은 Media Foundation 초기화 및 비보호 영상·음성 출력이다. [실기기 기록](CHECKPOINT.md#surface-rt-실기기-확인-2026-12-05-kst)

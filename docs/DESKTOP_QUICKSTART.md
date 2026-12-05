@@ -1,6 +1,6 @@
 # Windows RT 8.1 ARM32 데스크톱 실행 확인
 
-**이것은 설치 패키지가 아닌 네이티브 데스크톱 EXE입니다.** Windows RT 8.1 / ARM32를 대상으로 만들었습니다. 현재 단계는 창 실행과 OS 미디어 구성요소 확인이며 영상·Netflix·PlayReady 재생은 포함하지 않습니다. 실제 RT에서 실행 성공은 아직 확인하지 않았습니다.
+이 네이티브 데스크톱 EXE는 **Windows RT 8.1 / ARM32**에서 창 실행과 미디어 구성요소를 확인합니다. 2026-12-05 사용자 기기에서 창과 진단 버튼이 동작했습니다. 재생 검증은 후속 단계입니다. [실기기 기록](CHECKPOINT.md#surface-rt-실기기-확인-2026-12-05-kst)
 
 1. `NetflixRT-DesktopProbe-ARM32.zip`을 풀고 폴더 전체를 RT에 복사합니다.
 2. 필요하면 PowerShell의 `Get-FileHash -Algorithm SHA256 .\NetflixRT.DesktopProbe.exe` 결과를 `SHA256SUMS.txt`와 비교합니다.

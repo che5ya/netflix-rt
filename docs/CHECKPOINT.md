@@ -7,7 +7,7 @@
 - `samples/DesktopProbe/main.c`: freestanding C/Win32, ARM32 desktop 창과 시스템 미디어 DLL/export 관찰. 실제 재생·DRM·Netflix는 미구현.
 - Linux Cloud에서 고정 LLVM/MinGW로 실제 EXE 생성 성공. 첫 검증된 파일 6,656 bytes, SHA-256 `f0213ebade1f6b10f10adfe6390613603fae983bd857465baeafbaabc7b33b16`.
 - ARMNT/PE32/Thumb-2, GUI, OS/subsystem 6.3, AppContainer 없음, ARM unwind, ASLR/NX, manifest, 세 system DLL의 허용 API만 확인. .NET/CRT/APPX 의존성 없음. 미서명 native EXE.
-- 잘못된 target 거부 테스트 6개 PASS. 이것은 바이너리 구조 검증이며 RT 실행은 NOT_RUN.
+- 잘못된 target 거부 테스트 6개 PASS. RT 실행 결과는 아래 실기기 기록을 참조한다.
 - `scripts/install-desktop-tools.py`, `build-desktop.py`, `inspect-desktop-pe.py`, `desktop-imports.json`, `desktop-toolchain.json`으로 재현한다.
 - Compiler archive의 GitHub 제공 SHA-256 일치 확인. 현재 Cloud 도구는 `/workspace/.tools/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64`.
 - 빌드: `NETFLIXRT_LLVM_ROOT=/workspace/.tools/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64 python3 scripts/build-desktop.py`.
@@ -23,11 +23,24 @@
 - `docs/research/desktop-build-ci.json`에 API/Check annotation 증거를 저장했다. `llvm-readobj`로도 ARMNT, 32bit, OS/subsystem 6.3, GUI, ARM exception table, CLR 없음, 세 system DLL을 별도로 읽었다.
 - 실행 중인 Store 빌드는 시작하지 않았다. Windows/VS 설치 재시도는 필요 없다.
 
+## Surface RT 실기기 확인 (2026-12-05 KST)
+
+사용자 제공 사진에서 `NetflixRT · ARM32 Desktop Probe` 창과 미디어 구성요소 결과 창을 확인했다. 탐색기의 폴더 이름에는 CI 실행 번호 `47459224008`이 표시된다. `RT_DESKTOP_LAUNCH_VERIFIED`는 사용자 기기에서 창 열기와 진단 버튼 동작 기준 PASS다. 종료 동작은 미확인이다.
+
+| System32 DLL | 소스에서 조회하는 함수 | 사진에 표시된 결과 |
+|---|---|---|
+| `mfplat.dll` | `MFStartup` | `LOAD_OK; EXPORT_FOUND` |
+| `mf.dll` | `MFCreateMediaSession` | `LOAD_OK; EXPORT_FOUND` |
+| `evr.dll` | `DllGetClassObject` | `LOAD_OK; EXPORT_FOUND` |
+| `mfplay.dll` | `MFPCreateMediaPlayer` | `LOAD_OK; EXPORT_FOUND` |
+
+이 빌드는 `LoadLibraryExW`로 DLL을 로드하고 `GetProcAddress`로 함수 주소를 조회했다. 함수 호출, 영상·음성 출력, DRM, Netflix 재생은 미검증이다.
+
 ## 다음 게이트
 
 1. Linux cross-build/검사/업로드 게이트는 완료했다. 새 코드 변경이 없으면 같은 검사를 반복할 필요가 없다.
-2. 사용자가 기존 Windows RT 8.1 기기에서 EXE 창·구성요소 결과·닫기를 확인한다. 장치 서명/부팅/정책을 수정하는 도구는 만들거나 실행하지 않는다.
-3. 관찰된 desktop 미디어 구성요소를 바탕으로 공식 비보호 영상 재생을 구현한다.
+2. 사용자의 Windows RT 8.1 기기에서 EXE 창과 구성요소 진단을 확인했다. 종료 동작은 다음 기기 시험에서 함께 확인할 수 있다.
+3. 데스크톱 Media Foundation을 초기화하고 공식 비보호 H.264/AAC MP4의 화면과 음성을 기기에서 확인한다.
 4. Store용 PlayReady SDK를 desktop에서 그대로 쓸 수 있다고 가정하지 않는다. 정상 ARM desktop 보호 경로가 입증되지 않으면 DRM/Netflix는 BLOCKED다.
 
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
