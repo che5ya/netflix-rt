@@ -72,7 +72,8 @@ def main():
     report["toolchain"] = config
     report["source_commit"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     report["source_dirty"] = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
-    shared = [ROOT / "samples/shared" / name for name in ("content_protection.h", "protected_fixture.h")]
+    shared = [ROOT / "samples/shared" / name
+              for name in ("content_protection.h", "protected_fixture.h", "verified_download.h")]
     source_headers = sorted(source.glob("*.h")) + (shared if suffix in ("License", "PmpTopology") else [])
     report["source_sha256"] = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in [source / "main.c", *source_headers, rc, manifest, ROOT / "scripts/build-desktop.py",

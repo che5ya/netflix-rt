@@ -21,7 +21,7 @@ _Static_assert(sizeof(void *) == 4, "ARM32 pointers required");
 
 enum { MAX_MESSAGE = 262144, MAX_INIT_DATA = 65536,
        MAX_RESPONSE = 524288, WAIT_MS = 30000 };
-static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (Resolved Source)";
+static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (CENC Init Data)";
 static const WCHAR source_id[] = L"netflixrt-test://local/superspeedway.ismv";
 static const WCHAR license_host[] = L"test.playready.microsoft.com";
 static const WCHAR license_path[] = L"/service/rightsmanager.asmx?cfg=(persist:false,sl:150)";
@@ -100,6 +100,8 @@ static void ClearBytes(void *buffer, DWORD bytes)
 }
 
 #include "../shared/protected_fixture.h"
+#include "../shared/verified_download.h"
+#include "cenc_init.h"
 
 static ULONG STDMETHODCALLTYPE AddRef(IMFMediaKeySessionNotify *self)
 {
@@ -640,7 +642,7 @@ done:
     return result;
 }
 
-static void RunTest(void)
+static void RunTest(const BYTE *init_data, DWORD init_bytes)
 {
     HMODULE platform = NULL, foundation = NULL;
     ShutdownFn shutdown = NULL;
@@ -664,11 +666,13 @@ static void RunTest(void)
     if (!startup || !shutdown) { Record(L"MF_EXPORT", HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND)); goto cleanup; }
     if (!Record(L"MF_STARTUP", startup(MF_VERSION, MFSTARTUP_FULL))) goto cleanup;
     mf_started = TRUE;
-    foundation = LoadLibraryExW(L"mf.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!foundation) { Record(L"LOAD_MF", LastErrorCode()); goto cleanup; }
-    static const TestFixture *const allowed[] = { &speedway_fixture };
-    if (!ResolveFixture(platform, foundation, path, heap, allowed, ARRAYSIZE(allowed), &resolved_source, NULL))
-        goto cleanup;
+    if (!init_data) {
+        foundation = LoadLibraryExW(L"mf.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if (!foundation) { Record(L"LOAD_MF", LastErrorCode()); goto cleanup; }
+        static const TestFixture *const allowed[] = { &speedway_fixture };
+        if (!ResolveFixture(platform, foundation, path, heap, allowed, ARRAYSIZE(allowed), &resolved_source, NULL))
+            goto cleanup;
+    }
     hr = CoCreateInstance(&CLSID_MFMediaEngineClassFactory, NULL, CLSCTX_INPROC_SERVER,
                           &IID_IMFMediaEngineClassFactoryEx, (void **)&factory);
     if (!Record(L"MEDIA_ENGINE_FACTORY_EX", hr)) goto cleanup;
@@ -683,25 +687,29 @@ static void RunTest(void)
     if (!notify_event) { Record(L"CDM_EVENT", LastErrorCode()); goto cleanup; }
     InitializeCriticalSection(&notify_lock);
     accepting_events = TRUE;
-    accepting_init_data = TRUE;
+    accepting_init_data = !init_data;
     playback_window = CreatePlaybackWindow();
-    if (!Record(L"PROTECTED_PLAYBACK_WINDOW", playback_window ? S_OK : LastErrorCode())) goto cleanup;
-    if (!OpenProtectedSource(platform, factory, playback_window, &engine)) goto cleanup;
-    if (!WaitForCdm(L"WAIT_LOADED_METADATA", WAIT_METADATA, &need_key)) goto cleanup;
-    USHORT ready = IMFMediaEngine_GetReadyState(engine);
-    Record(L"MEDIA_ENGINE_READY_STATE", (HRESULT)ready);
-    if (ready < MF_MEDIA_ENGINE_READY_HAVE_METADATA) {
-        Record(L"SET_MEDIA_KEYS_STATE", E_UNEXPECTED);
-        goto cleanup;
+    if (!Record(L"DIAGNOSTIC_WINDOW", playback_window ? S_OK : LastErrorCode())) goto cleanup;
+    if (!init_data) {
+        if (!OpenProtectedSource(platform, factory, playback_window, &engine)) goto cleanup;
+        if (!WaitForCdm(L"WAIT_LOADED_METADATA", WAIT_METADATA, &need_key)) goto cleanup;
+        USHORT ready = IMFMediaEngine_GetReadyState(engine);
+        Record(L"MEDIA_ENGINE_READY_STATE", (HRESULT)ready);
+        if (ready < MF_MEDIA_ENGINE_READY_HAVE_METADATA) {
+            Record(L"SET_MEDIA_KEYS_STATE", E_UNEXPECTED);
+            goto cleanup;
+        }
+        if (!Record(L"MEDIA_ENGINE_EME", IMFMediaEngine_QueryInterface(engine, &media_engine_eme_id,
+                                                                     (void **)&eme))) goto cleanup;
+        if (!Record(L"SET_MEDIA_KEYS", eme->lpVtbl->SetMediaKeys(eme, keys))) goto cleanup;
+        if (!Record(L"START_PROTECTED_SOURCE", IMFMediaEngine_Play(engine))) goto cleanup;
+        if (!WaitForCdm(L"WAIT_ENGINE_NEED_KEY", WAIT_NEED_KEY, &need_key)) goto cleanup;
+        if (!need_key.init_data) { Record(L"ENGINE_INIT_DATA", E_UNEXPECTED); goto cleanup; }
+        Record(L"ENGINE_INIT_DATA_BYTES", (HRESULT)need_key.init_bytes);
+        init_data = need_key.init_data;
+        init_bytes = need_key.init_bytes;
     }
-    if (!Record(L"MEDIA_ENGINE_EME", IMFMediaEngine_QueryInterface(engine, &media_engine_eme_id,
-                                                                 (void **)&eme))) goto cleanup;
-    if (!Record(L"SET_MEDIA_KEYS", eme->lpVtbl->SetMediaKeys(eme, keys))) goto cleanup;
-    if (!Record(L"START_PROTECTED_SOURCE", IMFMediaEngine_Play(engine))) goto cleanup;
-    if (!WaitForCdm(L"WAIT_ENGINE_NEED_KEY", WAIT_NEED_KEY, &need_key)) goto cleanup;
-    if (!need_key.init_data) { Record(L"ENGINE_INIT_DATA", E_UNEXPECTED); goto cleanup; }
-    Record(L"ENGINE_INIT_DATA_BYTES", (HRESULT)need_key.init_bytes);
-    hr = IMFMediaKeys_CreateSession(keys, mime_type, need_key.init_data, need_key.init_bytes, NULL, 0, &notify, &session);
+    hr = IMFMediaKeys_CreateSession(keys, mime_type, init_data, init_bytes, NULL, 0, &notify, &session);
     if (SUCCEEDED(hr) && !session) hr = E_UNEXPECTED;
     if (Record(L"CREATE_KEY_SESSION", hr)) ExchangeLicense(session);
 
@@ -771,13 +779,29 @@ static HRESULT PickSample(void)
 void WINAPI LicenseEntry(void)
 {
     heap = GetProcessHeap();
-    HRESULT hr = PickSample();
-    if (hr == S_FALSE) ExitProcess(0);
-    if (Record(L"PICK_FIXTURE", hr)) {
-        int answer = MessageBoxW(NULL, L"공식 샘플을 확인한 뒤 Microsoft 테스트 서버에 라이선스를 요청합니다.\r\n"
-            L"응답이 올 때까지 잠시 기다려 주세요. 검사를 시작할까요?", title, MB_YESNO | MB_ICONQUESTION);
-        if (answer != IDYES) ExitProcess(0);
-        RunTest();
+    int answer = MessageBoxW(NULL, L"Tears of Steel 초기화 데이터를 내려받아 Microsoft 서버에 테스트 라이선스를 요청할까요?\r\n"
+                                  L"이전 SuperSpeedway 시험을 실행하려면 ‘아니요’를 누르세요.",
+                             title, MB_YESNOCANCEL | MB_ICONQUESTION);
+    if (answer == IDYES) {
+        BYTE init[TEARS_INIT_BYTES];
+        HRESULT hr = DownloadFixture(license_host, &tears_video_init, tears_video_init_parts,
+                                     ARRAYSIZE(tears_video_init_parts), init);
+        if (Record(tears_video_init.stage, hr)) {
+            /* The verified segment fixes the exact position and size of Microsoft's original PSSH. */
+            Record(L"ORIGINAL_PLAYREADY_PSSH_BYTES", TEARS_PSSH_BYTES);
+            RunTest(init + TEARS_PSSH_OFFSET, TEARS_PSSH_BYTES);
+        }
+    } else if (answer == IDNO) {
+        HRESULT hr = PickSample();
+        if (hr == S_FALSE) ExitProcess(0);
+        if (Record(L"PICK_FIXTURE", hr)) {
+            int consent = MessageBoxW(NULL, L"공식 샘플을 확인한 뒤 Microsoft 테스트 서버에 라이선스를 요청할까요?",
+                                      title, MB_YESNO | MB_ICONQUESTION);
+            if (consent != IDYES) ExitProcess(0);
+            RunTest(NULL, 0);
+        }
+    } else {
+        ExitProcess(0);
     }
     Append(L"\r\nCtrl+C로 진단 결과를 복사할 수 있습니다.");
     MessageBoxW(NULL, report, title, MB_OK | MB_ICONINFORMATION);
