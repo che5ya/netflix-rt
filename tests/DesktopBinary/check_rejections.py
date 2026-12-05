@@ -9,7 +9,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 inspect = runpy.run_path(str(ROOT / "scripts/inspect-desktop-pe.py"))["inspect"]
-if "--pmp" in sys.argv:
+if "--playready" in sys.argv:
+    sys.argv.remove("--playready")
+    POLICY = json.loads((ROOT / "scripts/desktop-playready-imports.json").read_text())
+    MANIFEST = (ROOT / "samples/DesktopPlayReady/playready.manifest").read_bytes()
+    EXE = ROOT / "artifacts/desktop-playready/package/NetflixRT.DesktopPlayReady.exe"
+elif "--pmp" in sys.argv:
     sys.argv.remove("--pmp")
     POLICY = json.loads((ROOT / "scripts/desktop-pmp-imports.json").read_text())
     MANIFEST = (ROOT / "samples/DesktopPmp/pmp.manifest").read_bytes()

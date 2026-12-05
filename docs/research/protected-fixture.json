@@ -1,0 +1,15 @@
+{
+  "observed_date_kst": "2026-12-05",
+  "source_document": "https://learn.microsoft.com/en-us/playready/advanced/testcontent/playready-2x-test-content",
+  "source_url": "https://test.playready.microsoft.com/smoothstreaming/SSWSS720H264PR/SuperSpeedway_720_230.ismv",
+  "bytes": 5522519,
+  "sha256": "7a7a9b7384cd7107ccac2df62c0c99bd3dcf3afd73baf2f8afc5bf99610cf69d",
+  "duration_seconds": 120.952744,
+  "container": "fragmented ISO BMFF with protected audio and video sample entries",
+  "video_codec": "H.264 High (avc1.64400D)",
+  "width": 224,
+  "height": 128,
+  "audio_codec": "AAC-LC (mp4a.40.2)",
+  "legacy_embedded_license_host": "playready.directtaps.net",
+  "inspection": "Official HTTPS download returned 200. Host inspected container headers, metadata, and checksums. License acquisition and playback were not attempted."
+}

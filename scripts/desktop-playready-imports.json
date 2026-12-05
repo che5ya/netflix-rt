@@ -1,0 +1,7 @@
+{
+  "kernel32.dll": ["ExitProcess", "FreeLibrary", "GetDriveTypeW", "GetLastError", "GetProcAddress", "LoadLibraryExW"],
+  "user32.dll": ["MessageBoxW"],
+  "ole32.dll": ["CoCreateInstance", "CoInitializeEx", "CoUninitialize"],
+  "oleaut32.dll": ["SysAllocString", "SysFreeString"],
+  "comdlg32.dll": ["CommDlgExtendedError", "GetOpenFileNameW"]
+}

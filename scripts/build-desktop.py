@@ -18,6 +18,7 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--media", action="store_const", dest="target", const="Media", help="Build the clear MP4 playback diagnostic")
     group.add_argument("--pmp", action="store_const", dest="target", const="Pmp", help="Build the protected media session diagnostic")
+    group.add_argument("--playready", action="store_const", dest="target", const="PlayReady", help="Build the PlayReady source compatibility diagnostic")
     parser.set_defaults(target="Probe")
     args = parser.parse_args()
     suffix = args.target
@@ -41,10 +42,11 @@ def main():
     manifest = source / f"{resource}.manifest"
     resource_object = objects / f"{resource}.res.obj"
     quickstart = ROOT / "docs" / {"Probe": "DESKTOP_QUICKSTART.md", "Media": "DESKTOP_MEDIA_TEST.md",
-                                   "Pmp": "DESKTOP_PMP_TEST.md"}[suffix]
+                                   "Pmp": "DESKTOP_PMP_TEST.md", "PlayReady": "DESKTOP_PLAYREADY_TEST.md"}[suffix]
     library_names = {"Probe": ("kernel32", "user32", "gdi32"),
                      "Media": ("kernel32", "user32", "gdi32", "ole32", "comdlg32", "uuid"),
-                     "Pmp": ("kernel32", "user32", "ole32")}[suffix]
+                     "Pmp": ("kernel32", "user32", "ole32"),
+                     "PlayReady": ("kernel32", "user32", "ole32", "oleaut32", "comdlg32", "mfuuid")}[suffix]
     import_libraries = [libraries / f"lib{name}.a" for name in library_names]
 
     def run(arguments):

@@ -124,8 +124,11 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--media", action="store_true", help="Validate the clear MP4 playback diagnostic")
     group.add_argument("--pmp", action="store_true", help="Validate the protected media session diagnostic")
+    group.add_argument("--playready", action="store_true", help="Validate the PlayReady source compatibility diagnostic")
     args = parser.parse_args()
-    if args.pmp:
+    if args.playready:
+        imports, manifest = "desktop-playready-imports.json", "DesktopPlayReady/playready.manifest"
+    elif args.pmp:
         imports, manifest = "desktop-pmp-imports.json", "DesktopPmp/pmp.manifest"
     elif args.media:
         imports, manifest = "desktop-media-imports.json", "DesktopMedia/media.manifest"

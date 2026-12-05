@@ -8,7 +8,8 @@
 | 잘못된 대상 거부 검사 | PASS | 정상 EXE + ARM64/AppContainer/Win10/CLR/UCRT 변형, 6 tests |
 | RT_DESKTOP_LAUNCH_VERIFIED | PASS (사용자 기기) | 사용자 사진에서 창·진단 버튼 동작 및 미디어 DLL 4개의 로드·함수 주소 조회 확인. 종료 동작은 미확인. [실기기 기록](CHECKPOINT.md#surface-rt-실기기-확인-2026-12-05-kst) |
 | RT_MEDIA_VERIFIED | PASS (사용자 기기) | 공식 H.264/AAC MP4의 영상·음성 출력. 일시정지·재개·종료 동작은 미확인. [실기기 기록](CHECKPOINT.md#다음-게이트) |
-| Windows 보호 세션 생성·종료 | NOT_RUN | ARM32 진단 EXE를 빌드했다. [보호 미디어 세션 시험](DESKTOP_PMP_TEST.md) |
+| Windows 보호 세션 생성·종료 | PASS (사용자 기기) | `PMP_CREATE`와 `PMP_SHUTDOWN` 모두 `S_OK`. [실기기 기록](CHECKPOINT.md#다음-게이트) |
+| Windows 8.1 PlayReady 소스 호환성 | NOT_RUN | 공식 샘플 인식과 Media Engine 지원 조회를 위한 ARM32 진단을 빌드했다. [시험 안내](DESKTOP_PLAYREADY_TEST.md) |
 | RT_DRM_VERIFIED | BLOCKED | Store SDK는 desktop 지원 증거가 아님; 정상 ARM desktop 보호 경로 미검증 |
 | NETFLIX_PLAYBACK_VERIFIED | BLOCKED | M4 미통과, 서비스 구현 없음 |
 
