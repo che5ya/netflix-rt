@@ -69,6 +69,8 @@ logman query providers | findstr /i /l /c:"MediaFoundation" /c:"Media Foundation
 
 ## 기존 ETL 다시 읽기
 
+실기기에서 `tracerpt` 변환이 성공했고 `TRACERPT_RECORDS 1` 및 `NO_MEDIA_EVENTS`를 확인했습니다. 읽힌 레코드 하나는 `Platform`이나 `PlayAPI`로 집계되지 않았습니다. 이 결과로는 `0xC00D715B`가 발생한 구성 요소를 특정할 수 없습니다. [실기기 기록](CHECKPOINT.md#다음-게이트)
+
 Surface RT의 ARM32 PowerShell 7.1.7에서 `logman`은 시작과 종료에 성공했고 `Get-WinEvent`는 이벤트를 반환하지 않았습니다. 아래 블록은 `NetflixRT-Media-*` 폴더에 가장 최근에 저장된 ETL을 Windows의 `tracerpt`로 다시 읽습니다. EXE를 다시 실행할 필요는 없습니다. `TRACERPT_RECORDS`에는 추적 자체의 기록도 포함될 수 있습니다. 이 줄과 `Count` 표 또는 오류 코드만 공유합니다. ETL과 XML은 기기의 임시 폴더에 보관합니다. [Microsoft tracerpt 명령](https://learn.microsoft.com/windows-server/administration/windows-commands/tracerpt)
 
 ```powershell
