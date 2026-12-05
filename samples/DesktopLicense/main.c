@@ -26,7 +26,7 @@ static const BYTE fixture_sha256[] = {
     0x3d, 0xcf, 0x3a, 0xfd, 0x73, 0xba, 0xf2, 0xf8, 0xaf, 0xc5, 0xbf, 0x99, 0x61, 0x0c, 0xf6, 0x9d
 };
 static BYTE *verified_fixture;
-static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (Metadata Ready)";
+static const WCHAR title[] = L"NetflixRT · PlayReady 라이선스 (Win32 Wait)";
 static const WCHAR license_host[] = L"test.playready.microsoft.com";
 static const WCHAR license_path[] = L"/service/rightsmanager.asmx?cfg=(persist:false,sl:150)";
 static const WCHAR store_suffix[] = L"\\NetflixRT-PlayReady-Test";
@@ -356,10 +356,28 @@ static BOOL WaitForCdm(const WCHAR *stage, WaitKind kind, NotifyResult *result)
 
         DWORD elapsed = GetTickCount() - started;
         if (elapsed >= WAIT_MS) return Record(stage, HRESULT_FROM_WIN32(ERROR_TIMEOUT));
-        DWORD index = 0;
-        HRESULT hr = CoWaitForMultipleHandles(COWAIT_DISPATCH_WINDOW_MESSAGES, WAIT_MS - elapsed,
-                                               1, &notify_event, &index);
-        if (FAILED(hr)) return Record(stage, hr == RPC_S_CALLPENDING ? HRESULT_FROM_WIN32(ERROR_TIMEOUT) : hr);
+        /* Keep the STA and playback window responsive while waiting for callbacks. */
+        DWORD wait = MsgWaitForMultipleObjectsEx(1, &notify_event, WAIT_MS - elapsed, QS_ALLINPUT,
+                                                MWMO_INPUTAVAILABLE);
+        switch (wait) {
+        case WAIT_OBJECT_0:
+            break;
+        case WAIT_OBJECT_0 + 1: {
+            MSG message;
+            if (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
+                if (message.message == WM_QUIT) return Record(stage, HRESULT_FROM_WIN32(ERROR_CANCELLED));
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+            break;
+        }
+        case WAIT_TIMEOUT:
+            return Record(stage, HRESULT_FROM_WIN32(ERROR_TIMEOUT));
+        case WAIT_FAILED:
+            return Record(L"WIN32_NOTIFY_WAIT", LastErrorCode());
+        default:
+            return Record(L"WIN32_NOTIFY_WAIT", E_UNEXPECTED);
+        }
     }
     if (result->enable_requested) return Record(L"PMP_ENABLE_CALLBACK", E_NOTIMPL);
     if (result->key_error) {

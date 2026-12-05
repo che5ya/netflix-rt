@@ -46,6 +46,7 @@
 6. **2026-12-06 KST, 첫 테스트 라이선스 진단은 요청 생성 대기에서 시간 초과.** 사용자 사진에서 `VERIFY_MICROSOFT_FIXTURE`, `CREATE_MEDIA_KEYS`, `CREATE_KEY_SESSION`은 모두 `0x00000000`, `WAIT_LICENSE_CHALLENGE`는 `0x800705B4`로 확인했다. 앱의 공식 라이선스 HTTPS 요청 전 중단됐고 세션·키 객체·Media Foundation 종료는 성공했다.
 7. **2026-12-06 KST, 두 번째 시험은 키 객체 연결 단계에서 중단.** 사용자 제공 텍스트에서 `CREATE_MEDIA_KEYS`와 `CREATE_PROTECTED_ENGINE`은 `S_OK`, `SET_MEDIA_KEYS`는 `0x8070000B`(`MF_INVALID_STATE_ERR`)였다. 소스 로드와 HTTPS 라이선스 요청 전 중단됐다. 종료 API는 모두 성공했다. [Microsoft SDK 오류 정의](https://github.com/microsoft/win32metadata/blob/d31cac6680cadbaf39045301128048baccec92d2/generation/WinSDK/RecompiledIdlHeaders/um/Mferror.h)
 8. 세 번째 시험은 창 렌더링 모드와 콘텐츠 보호 관리자를 설정해 검증된 로컬 소스를 먼저 열고 `LOADEDMETADATA`와 준비 상태 `HAVE_METADATA`를 확인한 뒤 `SetMediaKeys`를 호출한다. 먼저 도착한 `NeedKey` 데이터는 보관한다. `WAIT_LOADED_METADATA`, `SET_MEDIA_KEYS`, `WAIT_ENGINE_NEED_KEY`, `WAIT_LICENSE_CHALLENGE`를 각각 관찰한다. [라이선스 시험 안내](DESKTOP_LICENSE_TEST.md)
+9. **2026-12-06 KST, 세 번째 시험에서 보호 소스 설정 성공 후 COM 대기 오류.** `SET_PROTECTED_SOURCE`는 `S_OK`, `WAIT_LOADED_METADATA`는 `0x80004021`(`CO_E_NOT_SUPPORTED`)이었다. 코드는 `CoWaitForMultipleHandles`의 오류를 이 단계에 기록하므로 메타데이터 로드 결과와 키 연결은 확인하지 못했다. 다음 빌드는 콜백 이벤트와 Win32 메시지 큐를 함께 기다리고 대기 API 오류를 `WIN32_NOTIFY_WAIT`로 구분한다. [Microsoft SDK 오류 정의](https://github.com/microsoft/win32metadata/blob/d31cac6680cadbaf39045301128048baccec92d2/generation/WinSDK/RecompiledIdlHeaders/shared/winerror.h#L31115-L31121) · [Win32 대기 API](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-msgwaitformultipleobjectsex)
 
 재생 진단 CI는 소스 `12b7617f1a3bcb1f66f6db99e5dab3c71e12e356`에서 ARM32 빌드·PE 검사·대상 검사 6개·아티팩트 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `0548f86cd9ef664af64efc7bcd7869ad7a80c55fb900d60182deeb903e591dde`로 일치했다. 사용자 보고로 `RT_MEDIA_VERIFIED`를 영상·음성 출력 기준 PASS로 기록했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47497635819) · [재생 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47497635819/artifacts/15922403983)
 
@@ -57,7 +58,7 @@ PlayReady 호환성 진단 CI는 소스 `089ffc2db9d4f1df3438aacdd8d35a172e86d0c
 
 두 번째 빌드 CI는 소스 `19be5d559cb529b519dfdcacc3751823dd11e74d`에서 성공했다. Cloud 및 CI EXE의 SHA-256은 `ece851f433546142d8c175a0dcd870b3e0b4aa6075c620f8dc072a0d9c6f9a5b`로 일치했다. 이 빌드에서 `SET_MEDIA_KEYS` 오류를 관찰했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47536219101)
 
-세 번째 테스트 라이선스 진단 CI는 소스 `2089b2abcf0316602f3536c92b665522bbac8d04`에서 ARM32 빌드, 대상 검사 6개와 ZIP 업로드를 완료했다. Cloud 및 CI EXE의 SHA-256은 `fc567a96acecd17a996ef63a3cf7c3f2cc0150a3479ff1ccafc8d689634135e2`로 일치했다. 실기기 시험은 대기 중이다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47537781674) · [테스트 라이선스 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47537781674/artifacts/15940635142)
+세 번째 테스트 라이선스 진단 CI는 소스 `2089b2abcf0316602f3536c92b665522bbac8d04`에서 ARM32 빌드, 대상 검사 6개와 ZIP 업로드를 완료했다. Cloud 및 CI EXE의 SHA-256은 `fc567a96acecd17a996ef63a3cf7c3f2cc0150a3479ff1ccafc8d689634135e2`로 일치했다. 이 빌드에서 `CoWaitForMultipleHandles` 오류를 관찰했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47537781674)
 
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
 
