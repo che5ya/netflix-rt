@@ -6,8 +6,8 @@
 |---|---|---|
 | D0 native 빌드 | Cloud + Linux CI PASS, 동일 EXE SHA-256 확인 | 고정 도구·EXE·검사 보고·체크섬 |
 | D1 기기 창 실행 | 창·진단 버튼 PASS, 종료 미확인 | Windows RT 8.1에서 창 열기와 구성요소 진단 관찰 |
-| D2 일반 미디어 | ARM32 재생 진단 빌드, 기기 시험 대기 | 데스크톱 Media Foundation으로 공식 비보호 H.264/AAC 화면·음성 확인 |
-| D3 보호 경로 가능성 | BLOCKED | 정상 ARM desktop PlayReady/보호 경로와 배포 조건을 독립 입증 |
+| D2 일반 미디어 | PASS — 사용자 기기 영상·음성 출력 | 데스크톱 Media Foundation으로 공식 비보호 H.264/AAC 화면·음성 확인 |
+| D3 보호 경로 가능성 | 보호 세션 진단 빌드, 기기 시험 대기 | 기본 보호 세션 생성·종료 확인 후 ARM 데스크톱 PlayReady 초기화, 정상 라이선스, 보호 출력 검증 |
 | D4 / 기존 M4 서비스 Go/No-Go | BLOCKED | Netflix의 허용된 접근, 호환 라이선스, 실제 보호 출력 |
 | 이후 UI/트랙/성능 | D4 이후 | 실기기 근거를 갖춘 경량 구현 |
 

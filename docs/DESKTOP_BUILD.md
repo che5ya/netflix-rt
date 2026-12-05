@@ -54,4 +54,8 @@ python3 tests/DesktopBinary/check_rejections.py --media
 
 MFPlay의 Windows 데스크톱 API 문서와 ARM용 MinGW 헤더에서 호출 규약·함수·이벤트를 확인했다. 기본 콜백은 플레이어를 만든 스레드에서 실행된다. 렌더링 창은 `WM_PAINT`에서 `UpdateVideo`를 호출한다. [MFPlay 초기화와 콜백](https://learn.microsoft.com/windows/win32/medfound/getting-started-with-mfplay) · [IsProtected](https://learn.microsoft.com/windows/win32/api/mfplay/nf-mfplay-imfpmediaitem-isprotected) · [UpdateVideo](https://learn.microsoft.com/windows/win32/api/mfplay/nf-mfplay-imfpmediaplayer-updatevideo)
 
-빌드 검사는 ARMNT, OS/subsystem 6.3, Windows GUI, AppContainer 없음, CRT/CLR 없음과 시스템 DLL별 허용 import를 확인한다. 파일 선택과 COM 초기화를 위해 `comdlg32.dll`, `ole32.dll`을 사용한다. 공식 MP4의 원본 URL·크기·SHA-256을 검증했고 `ffprobe`로 H.264/AAC를 확인했다. 실제 RT 재생은 기기에서 확인한다. [재생 시험 절차](DESKTOP_MEDIA_TEST.md)
+빌드 검사는 ARMNT, OS/subsystem 6.3, Windows GUI, AppContainer 없음, CRT/CLR 없음과 시스템 DLL별 허용 import를 확인한다. 파일 선택과 COM 초기화를 위해 `comdlg32.dll`, `ole32.dll`을 사용한다. 공식 MP4의 원본 URL·크기·SHA-256을 검증했고 `ffprobe`로 H.264/AAC를 확인했다. 2026-12-05 사용자 기기에서 영상·음성 출력에 성공했다. [재생 시험 절차](DESKTOP_MEDIA_TEST.md)
+
+## 보호 미디어 세션 진단
+
+`python3 scripts/build-desktop.py --pmp`로 ARM32 EXE를 빌드하고 `python3 tests/DesktopBinary/check_rejections.py --pmp`로 대상 형식을 검사한다. 보호 세션 생성 API와 종료 호출은 MinGW ARM의 `mfidl.h` 선언 및 Microsoft 공식 문서에 맞췄다. 이 진단의 실기기 결과는 대기 중이다. [시험 안내](DESKTOP_PMP_TEST.md)

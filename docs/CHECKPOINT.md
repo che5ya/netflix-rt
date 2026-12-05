@@ -40,10 +40,10 @@
 
 1. Linux cross-build/검사/업로드 게이트는 완료했다. 새 코드 변경이 없으면 같은 검사를 반복할 필요가 없다.
 2. 사용자의 Windows RT 8.1 기기에서 EXE 창과 구성요소 진단을 확인했다. 종료 동작은 다음 기기 시험에서 함께 확인할 수 있다.
-3. 데스크톱 Media Foundation으로 비보호 H.264/AAC를 여는 `NetflixRT.DesktopMedia.exe`를 빌드했다. 실제 화면·음성·일시정지·종료는 사용자 기기에서 확인한다. [재생 시험 안내](DESKTOP_MEDIA_TEST.md)
-4. Store용 PlayReady SDK를 desktop에서 그대로 쓸 수 있다고 가정하지 않는다. 정상 ARM desktop 보호 경로가 입증되지 않으면 DRM/Netflix는 BLOCKED다.
+3. **2026-12-05 KST, 비보호 재생 PASS.** 사용자가 `NetflixRT.DesktopMedia.exe`에서 공식 샘플 영상이 잘 재생되고 음성이 들린다고 보고했다. 원본에는 `eng`(기본), `hin`, `zho`, `pol` AAC 트랙이 있다. 사용자는 중국어처럼 들렸다고 보고했으며 선택된 트랙, 일시정지·재개·중지·종료 동작은 미확인이다. [재생 시험 안내](DESKTOP_MEDIA_TEST.md)
+4. MFPlay SDK 문서는 DRM 지원이 없음을 명시한다. 이어지는 기기 시험은 Windows의 기본 보호 프로세스에서 `MFCreatePMPMediaSession(0, …)`의 생성·종료 결과를 확인한다. PlayReady 초기화·라이선스·보호 영상과 음성은 이후 별도 시험이다. [보호 미디어 세션 시험](DESKTOP_PMP_TEST.md)
 
-재생 진단 CI는 소스 `12b7617f1a3bcb1f66f6db99e5dab3c71e12e356`에서 ARM32 빌드·PE 검사·대상 검사 6개·아티팩트 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `0548f86cd9ef664af64efc7bcd7869ad7a80c55fb900d60182deeb903e591dde`로 일치했다. `RT_MEDIA_VERIFIED`는 기기 시험 대기다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47497635819) · [재생 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47497635819/artifacts/15922403983)
+재생 진단 CI는 소스 `12b7617f1a3bcb1f66f6db99e5dab3c71e12e356`에서 ARM32 빌드·PE 검사·대상 검사 6개·아티팩트 업로드를 완료했다. Cloud와 CI EXE의 SHA-256은 `0548f86cd9ef664af64efc7bcd7869ad7a80c55fb900d60182deeb903e591dde`로 일치했다. 사용자 보고로 `RT_MEDIA_VERIFIED`를 영상·음성 출력 기준 PASS로 기록했다. [CI 실행 기록](https://github.com/che5ya/netflix-rt/actions/runs/47497635819) · [재생 진단 ZIP](https://github.com/che5ya/netflix-rt/actions/runs/47497635819/artifacts/15922403983)
 
 HOP 소스/패키지는 이 환경에 없다. 다른 앱의 실패 원인은 사용자 보고이며 직접 분석한 것으로 기록하지 않는다. Windows RT 8.1의 APPX 형식 지원과 개별 패키지 실패를 구분하되, 이 프로젝트는 최신 desktop 요구를 따른다.
 

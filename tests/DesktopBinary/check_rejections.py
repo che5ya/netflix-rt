@@ -9,8 +9,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 inspect = runpy.run_path(str(ROOT / "scripts/inspect-desktop-pe.py"))["inspect"]
-MEDIA = "--media" in sys.argv
-if MEDIA:
+if "--pmp" in sys.argv:
+    sys.argv.remove("--pmp")
+    POLICY = json.loads((ROOT / "scripts/desktop-pmp-imports.json").read_text())
+    MANIFEST = (ROOT / "samples/DesktopPmp/pmp.manifest").read_bytes()
+    EXE = ROOT / "artifacts/desktop-pmp/package/NetflixRT.DesktopPmp.exe"
+elif "--media" in sys.argv:
     sys.argv.remove("--media")
     POLICY = json.loads((ROOT / "scripts/desktop-media-imports.json").read_text())
     MANIFEST = (ROOT / "samples/DesktopMedia/media.manifest").read_bytes()

@@ -1,0 +1,5 @@
+{
+  "kernel32.dll": ["ExitProcess", "FreeLibrary", "GetLastError", "GetProcAddress", "LoadLibraryExW"],
+  "user32.dll": ["MessageBoxW"],
+  "ole32.dll": ["CoInitializeEx", "CoUninitialize"]
+}

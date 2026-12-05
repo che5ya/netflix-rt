@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and validate a native ARM32 desktop probe on Linux; no Windows VM."""
+"""Build and validate a native ARM32 Windows RT diagnostic on Linux."""
 import argparse
 import hashlib
 import json
@@ -15,9 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--media", action="store_true", help="Build the clear MP4 playback diagnostic")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--media", action="store_const", dest="target", const="Media", help="Build the clear MP4 playback diagnostic")
+    group.add_argument("--pmp", action="store_const", dest="target", const="Pmp", help="Build the protected media session diagnostic")
+    parser.set_defaults(target="Probe")
     args = parser.parse_args()
-    suffix = "Media" if args.media else "Probe"
+    suffix = args.target
     resource = suffix.lower()
     config = json.loads((ROOT / "scripts/desktop-toolchain.json").read_text())
     toolchain = Path(os.environ.get("NETFLIXRT_LLVM_ROOT", ROOT / ".tools" / config["archive_root"]))
@@ -32,14 +35,17 @@ def main():
     objects.mkdir(parents=True, exist_ok=True)
     package.mkdir(parents=True, exist_ok=True)
     source = ROOT / f"samples/Desktop{suffix}"
-    policy = ROOT / ("scripts/desktop-media-imports.json" if args.media else "scripts/desktop-imports.json")
+    policy_name = "desktop-imports.json" if suffix == "Probe" else f"desktop-{resource}-imports.json"
+    policy = ROOT / "scripts" / policy_name
     rc = source / f"{resource}.rc"
     manifest = source / f"{resource}.manifest"
     resource_object = objects / f"{resource}.res.obj"
-    quickstart = ROOT / ("docs/DESKTOP_MEDIA_TEST.md" if args.media else "docs/DESKTOP_QUICKSTART.md")
-    import_libraries = [libraries / f"lib{name}.a" for name in ("kernel32", "user32", "gdi32")]
-    if args.media:
-        import_libraries.extend(libraries / f"lib{name}.a" for name in ("ole32", "comdlg32", "uuid"))
+    quickstart = ROOT / "docs" / {"Probe": "DESKTOP_QUICKSTART.md", "Media": "DESKTOP_MEDIA_TEST.md",
+                                   "Pmp": "DESKTOP_PMP_TEST.md"}[suffix]
+    library_names = {"Probe": ("kernel32", "user32", "gdi32"),
+                     "Media": ("kernel32", "user32", "gdi32", "ole32", "comdlg32", "uuid"),
+                     "Pmp": ("kernel32", "user32", "ole32")}[suffix]
+    import_libraries = [libraries / f"lib{name}.a" for name in library_names]
 
     def run(arguments):
         subprocess.run([str(arg) for arg in arguments], cwd=ROOT, check=True, timeout=120)

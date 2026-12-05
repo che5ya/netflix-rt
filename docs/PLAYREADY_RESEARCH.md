@@ -59,7 +59,7 @@ Microsoft 문서의 OS 내장 클라이언트 사용료 설명은 SDK binary 재
 
 | 후보 | 문서상 형식 | 사용 순서 / 상태 |
 |---|---|---|
-| 공식 archive의 `HTML media playback sample/JavaScript/media/LadyWashington_MultiLang.mp4` | MP4, H.264 160×96 / AAC 4 tracks, 31.4314초 | 호스트 ffprobe 검사 완료, RT 재생 NOT_RUN |
+| 공식 archive의 `HTML media playback sample/JavaScript/media/LadyWashington_MultiLang.mp4` | MP4, H.264 160×96 / AAC 4 tracks, 31.4314초 | 호스트 ffprobe 검사 완료, 사용자 RT에서 영상·음성 출력 PASS |
 | SuperSpeedway clear `.ism/Manifest` | H.264 720p, AAC, Smooth Streaming | Smooth SDK 확보 후 비보호 adaptive 비교 |
 | SuperSpeedway protected `.ism/Manifest` | H.264 720p/AAC, AES-128 CTR, WRMHEADER 4.0 | T-002 후보, Smooth + PlayReady ARM 경로 필요 |
 | Tears of Steel `.mpd` | CENC CTR, DASH | M3c 별도; 먼저 사용하지 않음 |
@@ -83,4 +83,6 @@ Smooth Streaming SDK가 MPD를 지원한다는 근거는 없다. `.ismv` 개별 
 
 ## 현재 판단
 
-Windows 클라우드 실행기에서 VS 2013/Windows 8.1 빌드 도구 설치를 검증했으며 M2 비보호 ARM 출력·APPX 생성 로그를 확인했다. 최종 검증/업로드는 후처리 지연으로 중단했으며 사용자 요청에 따라 쉬어간다. PlayReady SDK 어댑터와 RT 보호 재생은 BLOCKED, M4는 미착수다. 탈옥 상태, 앱 설치 성공, MSL 로그인, 공식 DRM 테스트 성공 중 어느 것도 Netflix 접근 허용이나 재생 성공의 대체 증거가 아니다.
+2026-12-05 사용자 Surface RT의 ARM32 데스크톱 앱에서 비보호 영상과 음성이 재생됐다. 현재 비보호 경로인 MFPlay는 문서상 DRM 보호 콘텐츠를 지원하지 않는다. Microsoft의 Windows 8.1 PlayReady 안내는 Store 앱 SDK를 설명하고 기존 Desktop PC SDK를 사용 중단 대상으로 표시한다. [MFPlay 지원 범위](https://learn.microsoft.com/windows/win32/medfound/getting-started-with-mfplay) · [Windows의 PlayReady 지원](https://learn.microsoft.com/playready/overview/playready-on-windows)
+
+데스크톱에서 제공되는 Windows Media Foundation `MFCreatePMPMediaSession`으로 기본 보호 프로세스 생성·종료를 확인하는 ARM32 진단을 추가했다. 세션 생성이 성공하면 별도의 콘텐츠 보호 처리와 공식 테스트 소스 연결 가능성을 검증한다. `IMFContentProtectionManager`는 Media Foundation의 콘텐츠 처리 인터페이스다. 구형 RT의 PlayReady 제공 여부, 정상 라이선스, 보호 출력은 아직 검증되지 않았다. [보호 세션 API](https://learn.microsoft.com/windows/win32/api/mfidl/nf-mfidl-mfcreatepmpmediasession) · [콘텐츠 보호 처리 API](https://learn.microsoft.com/windows/win32/api/mfidl/nn-mfidl-imfcontentprotectionmanager) · [기기 시험](DESKTOP_PMP_TEST.md)

@@ -1,6 +1,6 @@
 # Surface RT 비보호 MP4 재생 시험
 
-`NetflixRT.DesktopMedia.exe`는 Windows RT 8.1 ARM32에서 영상과 음성 출력을 확인하는 데스크톱 진단 프로그램입니다. 이전 창 진단은 사용자 기기에서 통과했습니다. 이 EXE의 실제 재생 결과는 이번 시험에서 확인합니다.
+`NetflixRT.DesktopMedia.exe`는 Windows RT 8.1 ARM32에서 영상과 음성 출력을 확인하는 데스크톱 진단 프로그램입니다. 2026-12-05 사용자 기기에서 공식 MP4의 영상과 음성 출력에 성공했습니다. [실기기 기록](CHECKPOINT.md#다음-게이트)
 
 1. ZIP을 풀고 `NetflixRT.DesktopMedia.exe`를 Surface RT에 복사합니다. 이 파일은 기존 창 진단 EXE와 같은 방식으로 실행하는 미서명 개발용 EXE입니다.
 2. 약 31초짜리 공식 Windows 8.1 샘플 MP4를 받아 RT의 로컬 폴더나 USB에 저장합니다. [LadyWashington_MultiLang.mp4 받기](https://raw.githubusercontent.com/microsoftarchive/msdn-code-gallery-microsoft/21cb9b6bc0da3b234c5854ecac449cb3bd261f29/Official%20Windows%20Platform%20Sample/Windows%208.1%20Store%20app%20samples/99866-Windows%208.1%20Store%20app%20samples/HTML%20media%20playback%20sample/JavaScript/media/LadyWashington_MultiLang.mp4)
