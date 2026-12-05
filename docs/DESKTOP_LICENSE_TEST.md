@@ -7,3 +7,13 @@
 3. `WAIT_LICENSE_CHALLENGE`는 PlayReady가 서버에 보낼 요청을 생성했는지 확인하는 단계입니다. `LICENSE_ACCEPTED`는 Windows의 새 라이선스 수락 이벤트입니다. 콜백을 기다리는 동안 진행 창을 닫으면 시험을 취소합니다.
 
 Windows는 `%LOCALAPPDATA%\NetflixRT-PlayReady-Test`를 시험 저장소로 사용합니다. 앱은 요청이 생성되면 Microsoft 공식 서버에 비영구 테스트 라이선스를 요청합니다. 첫 창에서 **아니요**를 누르면 이전 기본 CENC 스트리밍 설정, 초기화 데이터 단독 시험, SuperSpeedway 파일 시험을 선택할 수 있습니다. [공식 테스트 라이선스 서버](https://learn.microsoft.com/playready/advanced/testservers/playready-test-server-service)
+
+## 다음 진단 — Windows 추적 공급자 확인
+
+두 설정에서 재현된 `0xC00D715B`만으로는 Windows가 어느 구성 요소를 거절했는지 알 수 없습니다. Surface RT의 명령 프롬프트(`cmd`)에서 아래 조회를 한 번 실행해 미디어 관련 ETW 공급자가 표시되는지 확인합니다. 이 명령은 공급자 목록을 조회합니다. SDK 설치와 진단 EXE 재실행은 필요 없습니다. [Microsoft 공급자 조회 명령](https://learn.microsoft.com/windows-server/administration/windows-commands/logman-query)
+
+```bat
+logman query providers | findstr /i /l /c:"MediaFoundation" /c:"Media Foundation" /c:"MediaProtection" /c:"Media Protection" /c:"PlayReady"
+```
+
+일치하는 줄이 있으면 공급자 이름과 GUID를 기록합니다. 빈 출력이나 명령 오류도 결과로 기록합니다. 이 기기에서 조회와 추적은 아직 확인되지 않았습니다. 관련 공급자가 확인되면 기존 CENC PMP 진단을 한 번 실행하는 동안 해당 공급자의 오류를 확인합니다. 진행 기록에는 공급자 이름, 이벤트 ID 및 오류 코드만 남깁니다. 원본 ETL과 이벤트 본문은 기기에 보관합니다. [Microsoft ETW 개요](https://learn.microsoft.com/windows/win32/etw/about-event-tracing)
