@@ -120,11 +120,13 @@ Surface RT의 ARM32 PowerShell 7.1.7에서 `logman`은 시작과 종료에 성�
 
 ## IE11 독립 비교 시험
 
-같은 Surface RT 8.1의 IE11로 Microsoft 공식 보호 샘플을 재생할 수 있는지 확인합니다. DASH-IF `dash.js` v2.9.3에는 IE11의 EME 호환 코드가 있습니다. Cloud에서는 구형 재생기 페이지 접속이 차단됐고 샘플 MPD 응답과 공식 라이선스 서버의 CORS 사전 요청 응답은 확인했습니다. 재생기 페이지와 실제 보호 재생은 RT에서 확인해야 합니다. [DASH-IF의 배포 재생기 안내](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/README.md#using-dashjs) · [IE11 호환 소스](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/models/ProtectionModel_3Feb2014.js#L297-L310)
+같은 Surface RT 8.1에서 Microsoft 공식 보호 샘플을 `com.microsoft.playready`로 재생하는 것이 비교 시험의 기준입니다. 이미 설치된 Venetium이나 Varan에서도 이 조건을 충족하면 해당 결과를 쓸 수 있습니다. Venetium의 H.264 디코딩은 문서에 명시돼 있습니다. 두 포트의 공개 자료에서 PlayReady 지원은 확인되지 않았습니다. [Venetium 미디어 기능](https://github.com/hamed7ir/venetium/blob/121569d6471d55556488173433772d2ae77797e5/README.md) · [Varan UXP 미디어 빌드](https://github.com/hamed7ir/varan-uxp/blob/7d45b4f0d3669e56a715cf9a998689dcbdac8eed/dom/media/moz.build)
 
-1. Surface RT에서 **Internet Explorer 11**로 재생기 페이지를 엽니다. 페이지가 열리지 않으면 브라우저 메시지를 기록합니다. [DASH-IF v2.9.3 재생기](https://reference.dashif.org/dash.js/v2.9.3/samples/dash-if-reference-player/index.html)
+IE11은 Windows RT 8.1 기본 브라우저이며 DASH-IF `dash.js` v2.9.3에는 IE11의 EME 호환 코드가 있습니다. Cloud에서는 구형 재생기 페이지 접속이 차단됐고 샘플 MPD 응답과 공식 라이선스 서버의 CORS 사전 요청 응답은 확인했습니다. 재생기 페이지와 실제 보호 재생은 RT에서 확인해야 합니다. [DASH-IF의 배포 재생기 안내](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/README.md#using-dashjs) · [IE11 호환 소스](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/models/ProtectionModel_3Feb2014.js#L297-L310)
+
+1. Surface RT에서 **Internet Explorer 11** 또는 시험하려는 브라우저로 재생기 페이지를 엽니다. 페이지가 열리지 않으면 브라우저 이름과 메시지를 기록합니다. [DASH-IF v2.9.3 재생기](https://reference.dashif.org/dash.js/v2.9.3/samples/dash-if-reference-player/index.html)
 2. 상단 URL 입력란에 `https://test.playready.microsoft.com/media/profficialsite/tearsofsteel_4k.ism/manifest.mpd`를 넣습니다. [Microsoft PlayReady 2.0+ 샘플](https://learn.microsoft.com/playready/advanced/testcontent/playready-2x-test-content#tears-of-steel---4k-content)
 3. **DRM Options**에서 `com.microsoft.playready`를 선택하고 **License URL**에 `https://test.playready.microsoft.com/service/rightsmanager.asmx?cfg=(persist:false,sl:150)`를 넣은 뒤 **Load**를 누릅니다. [Microsoft 시험 라이선스 서버](https://learn.microsoft.com/playready/advanced/testservers/playready-test-server-service)
 4. 영상이 나오고 재생 시간이 흐르는지 확인합니다. 재생이 멈추면 처음 표시된 오류 또는 멈춘 단계를 기록합니다.
 
-재생에 성공하면 해당 Surface RT의 IE11 경로에서 시험 라이선스와 보호 재생이 작동함을 확인할 수 있습니다. 브라우저에서도 실패할 경우 페이지 접근, 샘플 연결, 라이선스, 재생 중 어느 단계에서 중단됐는지 확인합니다. ARM32 데스크톱 EXE의 보호 재생과 Netflix 연동은 각 검증을 통과할 때까지 보류합니다.
+재생에 성공하면 해당 Surface RT의 브라우저 경로에서 시험 라이선스와 보호 재생이 작동함을 확인할 수 있습니다. 브라우저에서도 실패할 경우 페이지 접근, 샘플 연결, 라이선스, 재생 중 어느 단계에서 중단됐는지 확인합니다. ARM32 데스크톱 EXE의 보호 재생과 Netflix 연동은 각 검증을 통과할 때까지 보류합니다.
