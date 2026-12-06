@@ -171,6 +171,8 @@ Microsoft 문서에 따르면 PlayReady 클라이언트는 라이선스 사용 �
 
 Surface RT에서 PowerShell로 아래 블록을 실행합니다. 이전 IE11 DEBUG 기록의 시각인 **2026-12-06 11:53:44 KST** 전후 2분에 기록된 시스템 DNS 시간 초과 이벤트 `1014`만 읽습니다. 출력은 이벤트 수와 Microsoft 도메인으로 제한합니다. `DNS_TIMEOUTS 0`은 이 시간 범위에 해당 이벤트가 기록되지 않았다는 뜻입니다. 이벤트가 있으면 재생 오류 시각과 비교합니다.
 
+사용자 Surface RT의 관리자 권한 PowerShell 7.1.7에서 `DNS_TIMEOUTS 0`이 나왔습니다. 지정한 시간에 시스템 DNS 시간 초과 이벤트 `1014`는 없었고, IE11 오류를 일으킨 호스트나 실패 단계는 미확인입니다. [실기기 기록](CHECKPOINT.md#다음-게이트)
+
 ```powershell
 & {
     $trialTime = [DateTimeOffset]::Parse('2026-12-06T11:53:44+09:00').LocalDateTime
