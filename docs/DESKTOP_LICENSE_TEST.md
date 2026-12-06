@@ -164,3 +164,41 @@ VLC의 비보호 재생과 Windows RT의 기본 비디오 앱에서 같은 MPD �
 실기기 DEBUG 화면에서 `Session created`와 `onNeedKey`를 확인했습니다. 초기화 및 미디어 조각은 버퍼에 들어갔고 `currentTime`은 `0`인 채 `0x800C2EE7`이 발생했습니다. `onKeyMessage`와 `Key added`는 공유된 화면에 나타나지 않았습니다. 앞서 확인한 F12 네트워크 기록에서도 라이선스 POST가 미관찰이므로 DASH-IF가 시험 라이선스를 요청하거나 취득한 근거는 확보되지 않았습니다. PlayReady 내부에서 중단된 원인은 미확인입니다. [실기기 기록](CHECKPOINT.md#다음-게이트)
 
 Venetium에서 키 시스템 접근이 거절된 재현 절차는 사용자가 프로젝트 Issue에 등록했습니다. [Venetium Issue #10](https://github.com/hamed7ir/venetium/issues/10)
+
+### 기존 Windows DNS 기록 확인
+
+Microsoft 문서에 따르면 PlayReady 클라이언트는 라이선스 사용 전에 기기 초기화 통신이 필요할 수 있습니다. IE11 오류 `0x800C2EE7`의 하위 코드 `12007`은 WinINet의 이름 확인 실패 코드와 일치합니다. 어느 호스트에서 실패했는지와 초기화가 원인인지는 미확인입니다. [PlayReady 초기화](https://learn.microsoft.com/playready/overview/initialization) · [WinINet 오류 코드](https://learn.microsoft.com/windows/win32/wininet/wininet-errors#error_internet_name_not_resolved)
+
+Surface RT에서 PowerShell로 아래 블록을 실행합니다. 이전 IE11 DEBUG 기록의 시각인 **2026-12-06 11:53:44 KST** 전후 2분에 기록된 시스템 DNS 시간 초과 이벤트 `1014`만 읽습니다. 출력은 이벤트 수와 Microsoft 도메인으로 제한합니다. `DNS_TIMEOUTS 0`은 이 시간 범위에 해당 이벤트가 기록되지 않았다는 뜻입니다. 이벤트가 있으면 재생 오류 시각과 비교합니다.
+
+```powershell
+& {
+    $trialTime = [DateTimeOffset]::Parse('2026-12-06T11:53:44+09:00').LocalDateTime
+    $filter = @{
+        LogName = 'System'
+        ProviderName = 'Microsoft-Windows-DNS-Client'
+        Id = 1014
+        StartTime = $trialTime.AddMinutes(-2)
+        EndTime = $trialTime.AddMinutes(2)
+    }
+    try {
+        $records = @(Get-WinEvent -FilterHashtable $filter -ErrorAction Stop)
+    } catch {
+        if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') {
+            'DNS_TIMEOUTS 0'
+        } else {
+            'DNS_LOG_READ_FAILED'
+        }
+        return
+    }
+
+    "DNS_TIMEOUTS $($records.Count)"
+    foreach ($record in $records) {
+        $eventXml = [xml]$record.ToXml()
+        $query = $eventXml.SelectSingleNode("//*[local-name()='EventData']/*[local-name()='Data'][@Name='QueryName']")
+        if ($query -and $query.InnerText -match '^(?:[a-z0-9-]+\.)*(?:microsoft\.com|windowsmedia\.com)\.?$') {
+            'MICROSOFT_DNS_TIMEOUT {0:HH:mm:ss zzz} {1}' -f $record.TimeCreated, $query.InnerText
+        }
+    }
+}
+```
