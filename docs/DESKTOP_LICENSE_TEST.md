@@ -154,3 +154,9 @@ IE11은 Windows RT 8.1 기본 브라우저이며 DASH-IF `dash.js` v2.9.3에는 
 F12 기록에는 HTTPS `GET` 12개가 표시됐고 모두 HTTP `200`을 반환했습니다. 대상은 MPD와 영상·음성의 초기화 및 미디어 조각입니다. `rightsmanager.asmx`의 `POST`는 표시되지 않았습니다. DASH-IF에서 시험 라이선스 요청이 관찰되기 전에 재생이 실패했으며, PlayReady 내부 통신과 중단 원인은 미확인입니다. [실기기 기록](CHECKPOINT.md#다음-게이트)
 
 IE11은 시험한 세 브라우저 중 `com.microsoft.playready` 접근을 승인한 경로였습니다. Varan은 현재 시험에서 EME 미지원, Venetium은 키 시스템 또는 구성 접근 거절을 보고했습니다. 해당 브라우저에서 공식 샘플을 다시 비교하려면 EME와 해당 PlayReady 구성의 지원을 보여 주는 빌드나 결과가 필요합니다. [Microsoft PlayReady 키 시스템](https://learn.microsoft.com/playready/overview/key-system-strings)
+
+### 키 세션과 라이선스 이벤트 확인
+
+VLC의 비보호 재생과 Windows RT의 기본 비디오 앱에서 같은 MPD 및 공식 시험 라이선스를 사용한 보호 재생은 구분합니다. 이 샘플에 공식 라이선스를 요청할 수 있는 RT용 VLC 또는 기본 비디오 앱 경로는 확인하지 못했습니다. Microsoft가 별도로 문서화한 Windows 8.1 Store 앱용 PlayReady SDK와 샘플은 비교군 후보입니다. 실제로 설치하고 시험할 수 있는 패키지는 미확인입니다. Microsoft의 Windows UWP 샘플은 실행 요건이 Windows 10입니다. [Windows 8.1 Store 예제](https://learn.microsoft.com/previous-versions/windows/apps/dn468984(v=ieb.10)) · [Microsoft UWP 샘플 실행 요건](https://github.com/microsoft/Windows-universal-samples/tree/main/Samples/PlayReady)
+
+현재 RT에서 가능한 확인은 IE11 재생기 **Show Options → Debug → Log Level → DEBUG**로 바꾸고 F12 **콘솔**을 열어 기존 샘플을 한 번 로드하는 것입니다. `DRM: Session created.`, `DRM: onKeyMessage`, `DRM: Key added.`의 표시 여부를 각각 기록합니다. 앞서 받은 INFO 수준의 콘솔에는 이 DEBUG 이벤트가 표시되지 않습니다. 공유할 값은 세 줄의 표시 여부와 오류 코드입니다. 세션 ID와 메시지 본문은 수집하지 않습니다. [세션 생성 로그](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/models/ProtectionModel_3Feb2014.js#L231-L233) · [키 메시지 로그](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/controllers/ProtectionController.js#L516-L517) · [키 추가 로그](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/models/ProtectionModel_3Feb2014.js#L348-L350)
