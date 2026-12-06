@@ -130,3 +130,15 @@ IE11은 Windows RT 8.1 기본 브라우저이며 DASH-IF `dash.js` v2.9.3에는 
 4. 영상이 나오고 재생 시간이 흐르는지 확인합니다. 재생이 멈추면 처음 표시된 오류 또는 멈춘 단계를 기록합니다.
 
 재생에 성공하면 해당 Surface RT의 브라우저 경로에서 시험 라이선스와 보호 재생이 작동함을 확인할 수 있습니다. 브라우저에서도 실패할 경우 페이지 접근, 샘플 연결, 라이선스, 재생 중 어느 단계에서 중단됐는지 확인합니다. ARM32 데스크톱 EXE의 보호 재생과 Netflix 연동은 각 검증을 통과할 때까지 보류합니다.
+
+## 브라우저 비교 결과
+
+세 브라우저의 Before 화면에서 DASH-IF 2.9.3, Microsoft `tearsofsteel_4k.ism/manifest.mpd`, `com.microsoft.playready` 선택을 확인했습니다. 라이선스 URL 입력란은 가로로 잘려 전체 주소를 화면으로 확인할 수 없었습니다. 결과 화면은 세 브라우저 모두 `00:00 / 12:14`에서 멈췄습니다.
+
+| 브라우저 | 화면의 오류 | 확인 범위 |
+|---|---|---|
+| IE11 | Dash.js 4, `MEDIA_ERR_SRC_NOT_SUPPORTED (0x800C2EE7)` | 970 kbps 표현과 버퍼 길이 6을 표시했습니다. 라이선스 요청과 수락 여부는 미확인입니다. |
+| Varan | Dash.js 24 `mediakeys is not supported` 이후 Dash.js 3 `MEDIA_ERR_DECODE (0x806E0005: EME not supported)` | Result1에서 Result2로 바뀌며 같은 시험에서 EME 미지원이 두 단계에 표시됐습니다. [Dash.js 오류 정의](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/core/errors/Errors.js#L71) |
+| Venetium | Dash.js 112 `KeySystem Access Denied`, `Unsupported keySystem or supportedConfigurations` | 재생기가 요청한 키 시스템 또는 구성에 대한 브라우저 접근 요청이 거절됐습니다. [Dash.js 오류 정의](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/errors/ProtectionErrors.js#L92) |
+
+추가로 확인할 지점은 IE11의 라이선스 HTTP 요청 여부입니다. `0x800C2EE7`의 하위 코드는 WinINet의 이름 확인 실패 코드 `12007`과 일치합니다. 현재 화면으로는 실패한 호스트나 요청을 특정할 수 없습니다. IE11에서 F12의 **네트워크** 기록을 시작하고 **License URL**에 위의 전체 주소를 다시 넣은 뒤 **Load**를 한 번 눌러 `rightsmanager.asmx`로 보낸 **POST**가 있는지 확인합니다. 나타나면 HTTP 상태 또는 네트워크 오류 코드만 기록합니다. 브라우저 기록에 나타나는 HTTP 요청이 확인 범위입니다. [Microsoft WinINet 오류 목록](https://learn.microsoft.com/windows/win32/wininet/wininet-errors#error_internet_name_not_resolved)
