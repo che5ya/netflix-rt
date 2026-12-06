@@ -13,4 +13,6 @@
 
 D3의 실기기 ETL에서 `Platform`과 `PlayAPI` 이벤트는 확인되지 않았다. 같은 Surface RT의 IE11, Varan, Venetium에서도 공식 PlayReady 샘플이 재생되지 않았다. IE11은 PlayReady 키 시스템 접근을 승인했고 F12 기록에는 샘플 다운로드만 표시됐다. 현재 데스크톱 보호 재생 경로는 보류한다. [실기기 추적 결과](DESKTOP_LICENSE_TEST.md#기존-etl-다시-읽기) · [IE11 네트워크 확인 결과](DESKTOP_LICENSE_TEST.md#ie11-네트워크-확인-결과)
 
+Venetium과 Varan의 보호 재생 포팅은 별도 타당성 검토 과제다. 재개 기준은 같은 Surface RT에서 공식 시험 라이선스 수락과 보호 영상 재생을 확인하거나, 실패 지점을 특정할 새로운 진단 근거를 확보하는 것이다. 현재 Chromium의 Windows 보호 재생 구현은 RT 8.1 ARM32에서 사용할 수 없는 플랫폼 조건을 요구한다. [Venetium과 Chromium 150 소스 검토](PLAYREADY_RESEARCH.md#venetium과-chromium-150의-playready-경로)
+
 원본/포크·Store SDK 연구는 보존하지만 desktop DRM 가능성의 증거로 삼지 않는다. 별도 다중 서비스 프레임워크를 만들지 않는다. 실제 지원 플랫폼은 실기기 성공 이후에만 선언한다.
