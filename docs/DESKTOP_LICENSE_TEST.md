@@ -142,3 +142,9 @@ IE11은 Windows RT 8.1 기본 브라우저이며 DASH-IF `dash.js` v2.9.3에는 
 | Venetium | Dash.js 112 `KeySystem Access Denied`, `Unsupported keySystem or supportedConfigurations` | 재생기가 요청한 키 시스템 또는 구성에 대한 브라우저 접근 요청이 거절됐습니다. [Dash.js 오류 정의](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/errors/ProtectionErrors.js#L92) |
 
 추가로 확인할 지점은 IE11의 라이선스 HTTP 요청 여부입니다. `0x800C2EE7`의 하위 코드는 WinINet의 이름 확인 실패 코드 `12007`과 일치합니다. 현재 화면으로는 실패한 호스트나 요청을 특정할 수 없습니다. IE11에서 F12의 **네트워크** 기록을 시작하고 **License URL**에 위의 전체 주소를 다시 넣은 뒤 **Load**를 한 번 눌러 `rightsmanager.asmx`로 보낸 **POST**가 있는지 확인합니다. 나타나면 HTTP 상태 또는 네트워크 오류 코드만 기록합니다. 브라우저 기록에 나타나는 HTTP 요청이 확인 범위입니다. [Microsoft WinINet 오류 목록](https://learn.microsoft.com/windows/win32/wininet/wininet-errors#error_internet_name_not_resolved)
+
+### IE11 콘솔 확인 결과
+
+- 콘솔에서 MPD 파싱과 `KeySystem Access Granted (com.microsoft.playready)`를 확인했습니다. 중복 `initData` 경고는 DASH-IF가 세션에 보관된 초기화 데이터와 비교한 결과입니다. [DASH-IF 중복 검사](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/controllers/ProtectionController.js#L726-L737) · [IE11용 세션의 초기화 데이터 목록](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/models/ProtectionModel_3Feb2014.js#L97-L103)
+- 영상·음성 초기화 및 미디어 조각 다운로드 완료와 `loadedmetadata`를 확인했습니다. CORS 안내(`SEC7118`) 이후 해당 미디어 조각의 로드 완료가 기록됐습니다. `0x800C2EE7`이 먼저 발생했고 소스 버퍼 제거 실패는 그 뒤에 기록됐습니다.
+- 라이선스 요청의 관찰에는 F12 **네트워크** 탭의 기록이 필요합니다. 왼쪽의 전파 모양 아이콘을 선택해 기록을 시작한 뒤 재생기에서 **Load**를 누릅니다. `rightsmanager.asmx`의 **POST** 줄과 상태 또는 해당 줄의 부재를 기록합니다. [DASH-IF의 라이선스 HTTP 요청 코드](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/controllers/ProtectionController.js#L651-L696)
