@@ -11,6 +11,6 @@
 | D4 / 기존 M4 서비스 Go/No-Go | BLOCKED | Netflix의 허용된 접근, 호환 라이선스, 실제 보호 출력 |
 | 이후 UI/트랙/성능 | D4 이후 | 실기기 근거를 갖춘 경량 구현 |
 
-D3의 실기기 ETL에서 `Platform`과 `PlayAPI` 이벤트는 확인되지 않았다. 같은 Surface RT의 IE11, Varan, Venetium에서도 공식 PlayReady 샘플이 재생되지 않았다. IE11에서 시험 라이선스 HTTP 요청이 발생했는지 확인하면 브라우저 비교 결과를 더 좁힐 수 있다. 현재 데스크톱 보호 재생 경로는 보류한다. [실기기 추적 결과](DESKTOP_LICENSE_TEST.md#기존-etl-다시-읽기) · [브라우저 비교 결과](DESKTOP_LICENSE_TEST.md#브라우저-비교-결과)
+D3의 실기기 ETL에서 `Platform`과 `PlayAPI` 이벤트는 확인되지 않았다. 같은 Surface RT의 IE11, Varan, Venetium에서도 공식 PlayReady 샘플이 재생되지 않았다. IE11은 PlayReady 키 시스템 접근을 승인했고 F12 기록에는 샘플 다운로드만 표시됐다. 현재 데스크톱 보호 재생 경로는 보류한다. [실기기 추적 결과](DESKTOP_LICENSE_TEST.md#기존-etl-다시-읽기) · [IE11 네트워크 확인 결과](DESKTOP_LICENSE_TEST.md#ie11-네트워크-확인-결과)
 
 원본/포크·Store SDK 연구는 보존하지만 desktop DRM 가능성의 증거로 삼지 않는다. 별도 다중 서비스 프레임워크를 만들지 않는다. 실제 지원 플랫폼은 실기기 성공 이후에만 선언한다.

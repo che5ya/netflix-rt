@@ -148,3 +148,9 @@ IE11은 Windows RT 8.1 기본 브라우저이며 DASH-IF `dash.js` v2.9.3에는 
 - 콘솔에서 MPD 파싱과 `KeySystem Access Granted (com.microsoft.playready)`를 확인했습니다. 중복 `initData` 경고는 DASH-IF가 세션에 보관된 초기화 데이터와 비교한 결과입니다. [DASH-IF 중복 검사](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/controllers/ProtectionController.js#L726-L737) · [IE11용 세션의 초기화 데이터 목록](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/models/ProtectionModel_3Feb2014.js#L97-L103)
 - 영상·음성 초기화 및 미디어 조각 다운로드 완료와 `loadedmetadata`를 확인했습니다. CORS 안내(`SEC7118`) 이후 해당 미디어 조각의 로드 완료가 기록됐습니다. `0x800C2EE7`이 먼저 발생했고 소스 버퍼 제거 실패는 그 뒤에 기록됐습니다.
 - 라이선스 요청의 관찰에는 F12 **네트워크** 탭의 기록이 필요합니다. 왼쪽의 전파 모양 아이콘을 선택해 기록을 시작한 뒤 재생기에서 **Load**를 누릅니다. `rightsmanager.asmx`의 **POST** 줄과 상태 또는 해당 줄의 부재를 기록합니다. [DASH-IF의 라이선스 HTTP 요청 코드](https://github.com/Dash-Industry-Forum/dash.js/blob/acda4c40379efe3418d091ad07a675353f884699/src/streaming/protection/controllers/ProtectionController.js#L651-L696)
+
+### IE11 네트워크 확인 결과
+
+F12 기록에는 HTTPS `GET` 12개가 표시됐고 모두 HTTP `200`을 반환했습니다. 대상은 MPD와 영상·음성의 초기화 및 미디어 조각입니다. `rightsmanager.asmx`의 `POST`는 표시되지 않았습니다. DASH-IF에서 시험 라이선스 요청이 관찰되기 전에 재생이 실패했으며, PlayReady 내부 통신과 중단 원인은 미확인입니다. [실기기 기록](CHECKPOINT.md#다음-게이트)
+
+IE11은 시험한 세 브라우저 중 `com.microsoft.playready` 접근을 승인한 경로였습니다. Varan은 현재 시험에서 EME 미지원, Venetium은 키 시스템 또는 구성 접근 거절을 보고했습니다. 해당 브라우저에서 공식 샘플을 다시 비교하려면 EME와 해당 PlayReady 구성의 지원을 보여 주는 빌드나 결과가 필요합니다. [Microsoft PlayReady 키 시스템](https://learn.microsoft.com/playready/overview/key-system-strings)
